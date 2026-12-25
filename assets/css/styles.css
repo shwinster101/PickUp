@@ -162,14 +162,6 @@ header {
   transition: color 0.6s ease;
 }
 
-.brand-tag {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  color: var(--ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-}
-
 .header-right {
   display: flex;
   align-items: center;
@@ -195,26 +187,6 @@ header {
 }
 
 .slam-icon { font-size: 11px; }
-
-.time-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: rgba(244, 239, 230, 0.08);
-  border: 1px solid rgba(244, 239, 230, 0.15);
-  border-radius: 100px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-}
-
-.time-pulse {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: #5fb37a;
-  box-shadow: 0 0 0 0 rgba(95, 179, 122, 0.7);
-  animation: pulse 2s infinite;
-}
 
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(95, 179, 122, 0.7); }
@@ -264,28 +236,6 @@ header {
   font-size: 13px;
   color: var(--ink-soft);
   line-height: 1.4;
-}
-
-.season-hint {
-  margin-top: 10px;
-  padding: 8px 10px;
-  background: var(--paper-dark);
-  border-left: 3px solid var(--accent);
-  font-size: 11px;
-  color: var(--ink-soft);
-  line-height: 1.4;
-  transition: background-color 0.6s ease, border-color 0.6s ease;
-}
-
-.season-hint strong {
-  color: var(--accent-dark);
-  text-transform: uppercase;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  display: block;
-  margin-bottom: 2px;
-  transition: color 0.6s ease;
 }
 
 /* Filter chips */
@@ -347,7 +297,8 @@ header {
 /* Stats strip */
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
   gap: 16px;
@@ -366,6 +317,7 @@ header {
 .stat-num.green { color: var(--status-open); }
 .stat-num.amber { color: var(--status-toss); }
 .stat-num.red { color: var(--status-full); }
+.stat-num.dark { color: var(--ink-mute); }
 
 .stat-label {
   font-family: 'JetBrains Mono', monospace;
@@ -509,46 +461,6 @@ header {
 /* ============ MAP ============ */
 .map-wrap { grid-area: map; position: relative; }
 #map { width: 100%; height: 100%; background: var(--paper-dark); }
-
-/* Map legend overlay */
-.map-legend {
-  position: absolute;
-  bottom: 24px;
-  left: 24px;
-  background: var(--paper);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 16px;
-  box-shadow: 0 4px 16px var(--shadow);
-  z-index: 500;
-  font-family: 'Inter Tight', sans-serif;
-  transition: background-color 0.6s ease, border-color 0.6s ease;
-}
-
-.legend-title {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--ink-mute);
-  margin-bottom: 8px;
-}
-
-.legend-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  font-size: 12px;
-}
-
-.legend-row:last-child { margin-bottom: 0; }
-
-.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.legend-dot.open { background: var(--status-open); }
-.legend-dot.toss { background: var(--status-toss); }
-.legend-dot.full { background: var(--status-full); }
-.legend-dot.dark { background: var(--ink-mute); }
 
 .walk-on-now {
   position: absolute; top: 16px; left: 16px; z-index: 500;
@@ -807,14 +719,6 @@ header {
   color: var(--ink);
 }
 
-.report-btn-sub {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  color: var(--ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 .report-feedback {
   margin-top: 10px;
   padding: 10px 12px;
@@ -962,14 +866,6 @@ header {
 
 .map-key-warning.shown { display: block; }
 
-.map-key-warning code {
-  background: rgba(0,0,0,0.15);
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-}
-
 /* Responsive */
 @media (max-width: 880px) {
   .app {
@@ -994,7 +890,6 @@ header {
   .stat { flex-direction: row; align-items: baseline; gap: 6px; }
   .stat-num { font-size: 20px; }
   .court-item { padding: 12px 16px; }
-  .season-hint { margin: 8px 16px 16px; }
   .list-count { padding: 6px 16px 0; }
   .data-credit { margin: 0 16px 16px; }
   /* v1.3.3: on phones the court panel is a bottom sheet over the whole viewport, not a card inside the
@@ -1014,7 +909,6 @@ header {
   .detail-body { padding-bottom: calc(18px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
   .detail-backdrop.open { display: block; }
   body.detail-open { overflow: hidden; }
-  .brand-tag { display: none; }
   .brand-logo { height: 28px; }
   .brand-sub .brand-mark { font-size: 13px; }
 }
@@ -1340,6 +1234,6 @@ header { min-width: 0; overflow: hidden; }
 @media (max-width: 560px) {
   .slam-pill #slam-name { display: none; }
   .slam-pill { padding: 6px 8px; }
-  .time-pill, .version { display: none; }
+  .version { display: none; }
   .header-right { gap: 6px; }
 }

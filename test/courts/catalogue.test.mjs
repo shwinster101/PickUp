@@ -38,7 +38,7 @@ assert.equal(by['free-park-la'].lights, 'some', 'one lit court of two is "some"'
 assert.equal(by['quiet-park-testville'].court_count, 1, 'a court next door is not added when the County count is already met');
 assert.equal(by['quiet-park-testville'].tier, 'unconfirmed', 'no official price means unconfirmed, never free');
 assert.equal(by['pay-park-la'].tier, 'low-cost');
-assert.equal(by['pay-park-la'].count_note, 'County inventory only; none drawn on OpenStreetMap');
+assert.equal(by['pay-park-la'].count_note, 'County list only');
 assert.deepEqual([by['free-park-la'].fee, by['other-park-la'].fee], ['on the free list', 'not on the pay list']);
 assert.deepEqual([by['lit-recreation-center-testville'].court_count, by['lit-recreation-center-testville'].lights_source], [9, 'city'], 'the city page beats the inventory');
 assert.deepEqual(['other-park-la', 'pay-park-la', 'quiet-park-testville', 'lit-recreation-center-testville'].map((id) => by[id].play), ['walk-on', 'reserve', 'walk-on', null],

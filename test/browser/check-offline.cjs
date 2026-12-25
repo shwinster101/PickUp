@@ -27,9 +27,13 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
     hasAdvanced: typeof google !== 'undefined' && !!(google.maps && google.maps.marker && google.maps.marker.AdvancedMarkerElement),
     theme: document.documentElement.getAttribute('data-theme'), authDialog: !!Array.from(document.querySelectorAll('div')).find(d => d.textContent && d.textContent.includes("can't load Google Maps correctly")), devWatermark: document.body.innerText.includes('For development purposes only'),
   }));
+  // Word budget (v1.5.1): what the page says before a tap, without the court rows and the map, and the fullest court's panel.
+  const words = (sel) => page.evaluate(q => document.querySelector(q).innerText.split(/\s+/).filter(x => /\w/.test(x)).length, sel);
+  result.words = { page: await words('body') - await words('#court-list') - await words('#map') };
   await page.click('#walk-on-now');
   await page.waitForSelector('#detail-panel.open');
   result.pick = await page.evaluate(() => [document.getElementById('detail-name').textContent, [...document.querySelectorAll('.detail-row')].find(r => r.innerText.includes('Best walk-on bet'))?.innerText || null]);
+  result.words.panel = await words('#detail-panel');
   await page.clock.setFixedTime(new Date('2026-12-23T18:00:00-08:00'));
   result.unlitOpenAfterDark = await page.evaluate(() => { renderAll(); return COURTS.filter(c => c.lights !== 'yes' && c.lights !== 'some' && state.markers[c.id]._pinEl.classList.contains('open')).length; });
   console.log(JSON.stringify(result, null, 2));
@@ -39,4 +43,5 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   await browser.close();
   if (!(result.pins > 0 && result.pins === result.courts && result.listRows > 0)) { console.error('FAILED: every court needs a pin'); process.exit(1); }
   if (!result.pick[1] || result.unlitOpenAfterDark) { console.error('FAILED: the walk-on pick, or an unlit court shown open after dark'); process.exit(1); }
+  if (result.words.page > 90 || result.words.panel > 95) { console.error('FAILED: over the word budget', result.words); process.exit(1); }
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

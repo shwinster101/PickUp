@@ -28,11 +28,11 @@ The long-term vision is a multi-city platform. **OpenCourt LA** is v1.
 
 - **303 tennis sites** across LA County, each with price and official link, walk-on or reserve, lights, court count, address and the source of each fact
 - **Google Maps with auto-fit bounds** — the first frame shows the full LA footprint, including the northernmost Antelope Valley site
-- **Access:** Free / Pay / Price unknown / Private. A price no official page confirms is never shown as free
+- **Access:** Free / Pay / Price ? / Private. A price no official page confirms is never shown as free
 - **"Where can I walk on now?"** — one answer near you, with the reason
 - **The walk-on record** — what players found at each court at this hour ("5 of 6 reports said open on weekdays 5–9 PM")
 - **Availability** — 🟢 Likely Open / 🟡 Toss-Up / 🔴 Likely Full / Too dark: a live report first, then the record, then a labelled guess
-- **Crowdsourced live reports** — three-button interface (Open / Mixed / Full); shared through Supabase when configured, on the device otherwise, and the page says which
+- **Crowdsourced live reports** — three-button interface (Open / Some wait / Full); shared through Supabase when configured, on the device otherwise, and the page says which
 - **Seasonal Grand Slam theming** — palette automatically retunes for the next major (Roland-Garros clay, Wimbledon purple, US Open blue, Australian Open teal)
 - **Filters** — sport, access, walk-on or reserve, lights, likely status; the list follows the map
 - **No build step** — plain HTML/CSS/JS deployable to GitHub Pages

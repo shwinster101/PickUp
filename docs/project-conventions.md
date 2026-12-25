@@ -24,6 +24,15 @@ and the working rhythm. Read before changes.
 
 ## Locked decisions
 
+### Few words (owner, 2026-12-24, v1.5.1)
+
+**Owner:** "plan a word count cut and verification. Before committing Act as a newbie and as a club level player to validate".
+
+- A word stays only if it helps a player pick a court, get on it, or judge how sure we are. An empty row is hidden.
+- **Never cut:** amounts, official links, check dates, sources, "not confirmed".
+- The first screen stays under 90 words and the fullest court panel under 95 (`test/browser/check-offline.cjs`).
+- Before a commit that changes the face, walk it twice: as a newbie and as a club player.
+
 ### The moat is the walk-on record (decision delegated by the owner 2026-12-24, v1.5.0)
 
 **Owner:** "Agree /ponytail decide and build on our moat."

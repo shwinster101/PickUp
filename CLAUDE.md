@@ -1,5 +1,13 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.5.1 — FEWER WORDS.** Owner (2026-12-24): "Merge to main then plan a word count cut and verification. Before committing Act as a
+newbie and as a club level player to validate". v1.5.0 went to `main`. The first screen is 79 words, was 135; the average court
+panel 47, was 78: said-twice, empty and jargon words went; amounts, links, sources and "not confirmed" stayed, checked across all
+303 sites. A word budget in `test/browser/check-offline.cjs` holds it. **Fixed, from the two walks:** "Where can I walk on
+now?" no longer sends a player to a one-court park on a guess; a guess no longer says "moderate demand expected"; the header clock,
+wrong outside LA, is gone. **Unchanged:** facts, scoring, the people flow. **Open:** demand levels have no source for 284 sites; the
+sources weighed are in `working/2026-12-25-word-cut-and-demand-sources.md`.
+
 **v1.5.0 — THE WALK-ON RECORD.** Owner (2026-12-24): "Agree /ponytail decide and build on our moat. Read into the court activity
 and neartennis apps for context". Decided: the moat is what players found at a court on this kind of day at this hour, because
 it can only be collected, never copied; facts are the entry ticket (Court Activity sources them too). Every report was already

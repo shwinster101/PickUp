@@ -183,27 +183,6 @@ function applyTheme() {
   document.getElementById('slam-name').textContent = inProgress
     ? `${slam.name} — Live`
     : `Next: ${slam.name}`;
-
-  const startDate = new Date(slam.start);
-  const daysUntil = Math.ceil((startDate - now) / (1000 * 60 * 60 * 24));
-
-  const hint = document.getElementById('hint-body');
-  const hintTitle = document.getElementById('hint-title');
-  const surface = slam.surface.charAt(0).toUpperCase() + slam.surface.slice(1);
-
-  if (inProgress) {
-    hintTitle.textContent = `${slam.name} is live`;
-    hint.textContent = `${surface} season. Theme matches the tournament — check back as we roll through the calendar.`;
-  } else if (daysUntil <= 7 && daysUntil >= 0) {
-    hintTitle.textContent = `${slam.name} in ${daysUntil}d`;
-    hint.textContent = `Theme shifts to celebrate the upcoming slam. ${surface} court colors take over.`;
-  } else if (daysUntil < 0) {
-    hintTitle.textContent = `${slam.name} just finished`;
-    hint.textContent = `Background still tuned to ${slam.surface} until the next slam's window opens.`;
-  } else {
-    hintTitle.textContent = `Next slam: ${slam.name}`;
-    hint.textContent = `${daysUntil} days out. Background tuned to ${slam.surface}.`;
-  }
 }
 
 /* ============================================================
@@ -336,21 +315,13 @@ function availabilityNote(score, court) {
       ? `Reported ${score.ageMin} min ago by a player on the ground.`
       : `Reported ${score.ageMin} min ago on this device.`;
   }
-  if (court.tier === "private") return "Private facility — public access not available.";
+  if (court.tier === "private") return "Not open to the public.";
   if (score.status === 'dark') return court.lights === 'no'
-    ? "It is dark, and this site has no lights."
-    : "Court lights are usually off from about 10 PM to sunrise.";
-  if (score.unlit) return "It is dark, and no source confirms lights here.";
+    ? "No lights here."
+    : "Court lights usually go off about 10 PM.";
+  if (score.unlit) return "Dark now, and lights are not confirmed.";
   if (score.past) return `${score.past.said_open} of ${score.past.reports} reports said open on ${historyWhen(score.past)}.`;
-  if (score.status === "open") return court.court_count >= 6
-    ? "Plenty of courts, low demand right now."
-    : "Quiet window — good time to head over.";
-  if (score.status === "toss") return laClock(new Date()).band === 4
-    ? "Evening pressure rising. Worth a call ahead if possible."
-    : "Could go either way — moderate demand expected.";
-  return court.demand_tier === "high"
-    ? "High-demand spot at peak hours. Expect a wait."
-    : "Limited courts during a busy window.";
+  return ''; // a guess: the source line says so
 }
 
 /* ============================================================
@@ -359,13 +330,15 @@ function availabilityNote(score, court) {
    ============================================================ */
 const milesBetween = (a, b) => Math.hypot((a.lat - b.lat) * 69, (a.lng - b.lng) * 57.3);
 
-// A worse chance of a court is worth some extra driving: a toss-up counts as 3 miles further, a full court as 8.
+// A worse chance of a court is worth some extra driving: a toss-up counts as 3 miles further, a full court as 8,
+// and a guess about a site with one or two courts as 4 more, because a wait there is a whole match long.
 function bestWalkOn(courts, here, now = new Date()) {
   const cost = { open: 0, toss: 3, full: 8 };
   return courts.filter(c => c.play === 'walk-on')
-    .map(court => ({ court, miles: milesBetween(here, court), status: scoreAvailability(court, now).status }))
+    .map(court => ({ court, miles: milesBetween(here, court), ...scoreAvailability(court, now) }))
     .filter(x => x.status in cost)
-    .sort((a, b) => a.miles + cost[a.status] - b.miles - cost[b.status])[0];
+    .map(x => ({ ...x, reach: x.miles + cost[x.status] + (x.source === 'heuristic' && !(x.court.court_count > 2) ? 4 : 0) }))
+    .sort((a, b) => a.reach - b.reach)[0];
 }
 
 async function walkOnNow(btn) {
@@ -380,7 +353,7 @@ async function walkOnNow(btn) {
   btn.disabled = false;
   btn.textContent = best ? label : 'No walk-on court fits right now';
   if (!best) { setTimeout(() => { btn.textContent = label; }, 4000); return; }
-  state.pick = { id: best.court.id, why: `Best walk-on bet right now, ${best.miles.toFixed(1)} miles from ${here ? 'you' : 'the middle of the map (your location is off)'}.` };
+  state.pick = { id: best.court.id, why: `Best walk-on bet now, ${best.miles.toFixed(1)} miles from ${here ? 'you' : 'the middle of the map. Your location is off'}.` };
   selectCourt(best.court.id, { fly: true });
 }
 
@@ -502,8 +475,7 @@ function removeMarker(marker) {
 /* ============================================================
    RENDER
    ============================================================ */
-const TIER_BADGE = { 'free': 'Free', 'low-cost': 'Pay', 'unconfirmed': 'Price unknown', 'private': 'Private' };
-const TIER_LABEL = { 'free': 'Free public', 'low-cost': 'Public, pay to play', 'unconfirmed': 'Public, price not confirmed', 'private': 'Private / members' };
+const TIER_BADGE = { 'free': 'Free', 'low-cost': 'Pay', 'unconfirmed': 'Price ?', 'private': 'Private' };
 
 function visibleCourts() {
   return COURTS.filter(c => {
@@ -560,8 +532,8 @@ function renderList() {
             </div>
           </div>
           <div class="availability-indicator">
-            <span class="avail-dot ${score.status}"></span>
-            <span class="avail-label ${score.status}">${availabilityLabel(score.status).replace('Likely ','')}</span>
+            <span class="avail-dot ${score.status}" role="img" aria-label="${availabilityLabel(score.status)}" title="${availabilityLabel(score.status)}"></span>
+            ${score.status === 'toss' ? '' : `<span class="avail-label ${score.status}" aria-hidden="true">${availabilityLabel(score.status).replace('Likely ','')}</span>`}
           </div>
         </div>
       </div>
@@ -577,11 +549,13 @@ function renderList() {
 
 function renderStats() {
   const visible = courtsInView();
-  const counts = { open: 0, toss: 0, full: 0 };
+  const counts = { open: 0, toss: 0, full: 0, dark: 0 };
   visible.forEach(c => counts[scoreAvailability(c).status]++);
   document.getElementById('stat-open').textContent = counts.open;
   document.getElementById('stat-toss').textContent = counts.toss;
   document.getElementById('stat-full').textContent = counts.full;
+  document.getElementById('stat-dark').textContent = counts.dark;
+  document.getElementById('stat-dark-box').classList.toggle('hidden', !counts.dark);
 }
 
 function renderMarkers() {
@@ -621,13 +595,17 @@ function refreshDetailStatus() {
    ============================================================ */
 function statusBlock(court) {
   const score = scoreAvailability(court);
+  const note = availabilityNote(score, court);
+  const source = score.source === 'live' ? (live() ? '◉ Live signal' : '◉ Your report on this device')
+    : score.source === 'history' ? '◎ Player reports'
+    : court.tier === 'private' || score.status === 'dark' ? '' : '✦ Our guess, no player report';
   return `
     <div class="detail-status ${score.status}" id="detail-status">
       <span class="detail-status-dot ${score.status}"></span>
       <div class="detail-status-text">
         <div class="detail-status-label ${score.status}">${availabilityLabel(score.status)}</div>
-        <div class="detail-status-note">${esc(availabilityNote(score, court))}</div>
-        <div class="detail-status-source">${score.source === 'live' ? (live() ? '◉ Live signal' : '◉ Your report on this device') : score.source === 'history' ? `◎ From ${score.past.reports} player reports` : '✦ Heuristic estimate'}</div>
+        ${note ? `<div class="detail-status-note">${esc(note)}</div>` : ''}
+        ${source ? `<div class="detail-status-source">${source}</div>` : ''}
       </div>
     </div>`;
 }
@@ -657,7 +635,7 @@ function selectCourt(id, opts = {}) {
     if (state.map.getZoom() < 12) state.map.setZoom(13);
   }
 
-  document.getElementById('detail-eyebrow').textContent = `${court.neighborhood} • ${TIER_LABEL[court.tier]}`;
+  document.getElementById('detail-eyebrow').textContent = `${court.neighborhood} • ${TIER_BADGE[court.tier]}`;
   document.getElementById('detail-name').textContent = court.name;
 
   const reportCount = (court.live_reports || []).length;
@@ -670,7 +648,7 @@ function selectCourt(id, opts = {}) {
       </div>` : '';
   const priceLink = court.fee_url
     ? `<a href="${esc(court.fee_url)}" target="_blank" rel="noopener">Official page ↗</a>${court.checked ? ` · checked ${esc(court.checked)}` : ''}` : '';
-  const play = { 'walk-on': 'Walk on' + small('No reservation. If a court is open, play.'), reserve: 'Takes reservations' }[court.play] || 'Not confirmed';
+  const play = { 'walk-on': 'None. Walk on if a court is open.', reserve: 'Takes reservations' }[court.play] || 'Not confirmed';
   const lights = { yes: 'Yes', no: 'No', some: 'Some courts' }[court.lights] || 'Not confirmed';
 
   document.getElementById('detail-body').innerHTML = `
@@ -678,45 +656,38 @@ function selectCourt(id, opts = {}) {
 
     <div class="detail-rows">
       ${state.pick && state.pick.id === court.id ? row('Why here', esc(state.pick.why)) : ''}
-      ${row('Price', esc(court.fee || TIER_LABEL[court.tier]) + small(priceLink))}
-      ${court.tier !== 'private' ? row('Getting a court', play) : ''}
+      ${row('Price', esc(court.fee || (court.tier === 'private' ? 'Private' : 'Not confirmed')) + small(priceLink))}
+      ${court.tier !== 'private' ? row('Booking', play) : ''}
       ${row('Courts', esc(court.court_count ?? 'Not known') + small(esc(court.count_note)))}
       ${court.tier !== 'private' ? row('Lights', lights + small({ city: 'per the city', osm: 'per OpenStreetMap' }[court.lights_source])) : ''}
       ${row('Address', esc(court.address))}
-      ${row('Demand tier', esc(demand.charAt(0).toUpperCase() + demand.slice(1)))}
-      <div class="detail-row">
-        <span class="detail-key">Recent reports</span>
-        <span class="detail-val">${reportCount > 0 ? reportCount + ' in the last 90 min' : 'None yet'}</span>
-      </div>
-      ${court.tier === 'private' ? '' : row('Usually', court.history.map(h => esc(`${h.said_open} of ${h.reports} reports said open, ${historyWhen(h)}`)).join('<br>')
-        || `No record yet.${live() && court.shared ? ' Your report below starts it.' : ''}`)}
+      ${row('Demand', esc(demand.charAt(0).toUpperCase() + demand.slice(1)))}
+      ${row('Recent reports', reportCount && `${reportCount} in the last 90 min`)}
+      ${court.tier === 'private' ? '' : row('Usually', court.history.map(h => esc(`${h.said_open} of ${h.reports} reports said open, ${historyWhen(h)}`)).join('<br>'))}
       ${row('Notes', esc(court.notes))}
     </div>
 
-    <div class="detail-sports">
+    ${court.sports.length < 2 ? '' : `<div class="detail-sports">
       ${court.sports.map(s => `<span class="sport-tag ${esc(s)}">${sportEmoji(s)} ${esc(s.charAt(0).toUpperCase() + s.slice(1))}</span>`).join('')}
-    </div>
+    </div>`}
 
     ${court.tier === 'private' ? '' : live() && !court.shared ? `
-    <div class="report-section"><div class="report-label">Live reports and pickups are not open for this court yet.</div></div>
+    <div class="report-section"><div class="report-label">Reports and pickups are not on here yet.</div></div>
     ` : `
     <div class="report-section">
-      <div class="report-label">You're on the ground — what do you see?</div>
+      <div class="report-label">Here now? How is it?</div>
       <div class="report-buttons">
         <button class="report-btn" data-status="open" data-id="${esc(court.id)}">
           <span class="report-btn-dot"></span>
           <span class="report-btn-label">Open</span>
-          <span class="report-btn-sub">Courts free</span>
         </button>
         <button class="report-btn" data-status="toss" data-id="${esc(court.id)}">
           <span class="report-btn-dot"></span>
-          <span class="report-btn-label">Mixed</span>
-          <span class="report-btn-sub">Some wait</span>
+          <span class="report-btn-label">Some wait</span>
         </button>
         <button class="report-btn" data-status="full" data-id="${esc(court.id)}">
           <span class="report-btn-dot"></span>
           <span class="report-btn-label">Full</span>
-          <span class="report-btn-sub">All taken</span>
         </button>
       </div>
       <div class="report-feedback" id="report-feedback"></div>
@@ -731,7 +702,7 @@ function selectCourt(id, opts = {}) {
     `}
 
     <a class="directions-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(court.lat + ',' + court.lng)}" target="_blank" rel="noopener">
-      Open directions in Google Maps →
+      Directions →
     </a>
   `;
 
@@ -739,7 +710,7 @@ function selectCourt(id, opts = {}) {
     btn.addEventListener('click', async (e) => {
       const status = e.currentTarget.dataset.status;
       const courtId = e.currentTarget.dataset.id;
-      const labels = { open: 'open', toss: 'mixed', full: 'full' };
+      const labels = { open: 'open', toss: 'some wait', full: 'full' };
       document.querySelectorAll('.report-btn').forEach(b => b.disabled = true);
       try {
         const r = await submitReport(courtId, status);
@@ -1881,12 +1852,6 @@ function wireEvents() {
   window.addEventListener('hashchange', openSharedPickup);
 }
 
-function updateTime() {
-  const now = new Date();
-  const opts = { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: true };
-  document.getElementById('current-time').textContent = now.toLocaleString('en-US', opts).toUpperCase();
-}
-
 /* ============================================================
    BOOTSTRAP
    ============================================================ */
@@ -1903,8 +1868,6 @@ async function boot() {
     state.dataReady = true;
 
     wireEvents();
-    updateTime();
-    setInterval(updateTime, 30000);
     setInterval(applyTheme, 3600000);
     setInterval(renderAll, 600000);
 

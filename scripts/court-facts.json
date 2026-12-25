@@ -2,9 +2,9 @@
   "about": "Hand-checked facts the open data does not hold: price, link, lights, official counts, corrections. Keyed by the owner agency and park name exactly as the LA County inventory spells them. An agency that is not listed here (schools, private owners, conservancies) stays out of the catalogue. tier: free | low-cost (shown as Pay) | unconfirmed. Only an official page may set a tier. play: walk-on (no reservation taken; if a court is open, play) | reserve | absent when no source says.",
   "la_city": {
     "checked": "2026-12-24",
-    "free": { "play": "walk-on", "fee": "Free open play, first come, first served (on the City's free-tennis list).", "link": "https://recreation.parks.lacity.gov/sports/tennis/free" },
-    "other": { "play": "walk-on", "fee": "Free open play. Not on the City's pay-tennis list; the City says its other public courts are free, first come, first served.", "link": "https://recreation.parks.lacity.gov/sports/tennis/free" },
-    "pay": { "play": "reserve", "fee": "$10/hr weekdays before 4 PM; $14/hr weekdays after 4 PM, weekends and holidays. Reservation courts.", "link": "https://recreation.parks.lacity.gov/sports/tennis/pay" }
+    "free": { "play": "walk-on", "fee": "Free.", "link": "https://recreation.parks.lacity.gov/sports/tennis/free" },
+    "other": { "play": "walk-on", "fee": "Free: not on the City's pay-tennis list.", "link": "https://recreation.parks.lacity.gov/sports/tennis/free" },
+    "pay": { "play": "reserve", "fee": "$10/hr weekdays before 4 PM, otherwise $14/hr.", "link": "https://recreation.parks.lacity.gov/sports/tennis/pay" }
   },
   "agencies": {
     "Los Angeles, City of": { "sites": {
@@ -58,16 +58,16 @@
       "Whittier Narrows Recreation Area": { "id": "whittier-narrows-tennis-center", "name": "Whittier Narrows Tennis Center", "link": "https://parks.lacounty.gov/fees/", "fee": "Run by a private operator. Hourly rate not confirmed." }
     } },
     "Los Angeles, Port of": { "link": "https://recreation.parks.lacity.gov/sports/tennis/free", "sites": { "Cabrillo Beach Marina and Rec. Complex": { "id": "cabrillo-beach-la", "name": "Cabrillo Beach Recreation Complex" } } },
-    "Los Angeles, County of": { "link": "https://parks.lacounty.gov/fees/", "checked": "2026-12-24", "fee": "County fee table: $15 per court per hour for individuals. It does not say whether unreserved play is free.", "skip": { "Virginia Robinson Gardens": "historic garden, visits by appointment" } },
+    "Los Angeles, County of": { "link": "https://parks.lacounty.gov/fees/", "checked": "2026-12-24", "fee": "$15/hr per court. The County does not say if walk-on play is free.", "skip": { "Virginia Robinson Gardens": "historic garden, visits by appointment" } },
     "California Department of Parks and Recreation": { "link": "https://www.parks.ca.gov/", "sites": { "Rio de Los Angeles SP": { "id": "rio-de-los-angeles-state-park", "name": "Rio de Los Angeles State Park" } }, "skip": { "Will Rogers SHP": "OpenStreetMap marks this court private" } },
-    "Santa Monica, City of": { "link": "https://www.santamonica.gov/programs/tennis", "checked": "2026-12-24", "play": "walk-on", "tier": "free", "fee": "Free drop-in, no reservation, 8 AM to 10 PM.", "sites": {
+    "Santa Monica, City of": { "link": "https://www.santamonica.gov/programs/tennis", "checked": "2026-12-24", "play": "walk-on", "tier": "free", "fee": "Free, 8 AM to 10 PM.", "sites": {
       "Memorial Park (City of Santa Monica)": { "id": "memorial-park-sm", "sports": ["tennis", "pickleball"], "demand": "high", "count": 4, "lights": "yes", "notes": "Popular evening spot. Sixteen pickleball courts share the same four tennis courts." },
       "Douglas Park": { "id": "douglas-park", "demand": "high", "count": 2, "lights": "yes" },
       "Clover Park": { "count": 2, "lights": "yes" },
       "Marine Park": { "count": 3, "lights": "yes" },
       "Los Amigos Park": { "count": 1, "lights": "yes", "notes": "Limited public hours." },
-      "Reed Park": { "tier": "low-cost", "play": "reserve", "fee": "Reservation courts, $14 resident card. Same-day drop-in if a court is open: $4 resident / $5 non-resident." },
-      "Ocean View Park": { "tier": "low-cost", "play": "reserve", "fee": "Reservation courts, $14 resident card. Same-day drop-in if a court is open: $4 resident / $5 non-resident." }
+      "Reed Park": { "tier": "low-cost", "play": "reserve", "fee": "Drop-in if a court is open: $4 resident, $5 non-resident. Booking needs a $14 resident card." },
+      "Ocean View Park": { "tier": "low-cost", "play": "reserve", "fee": "Drop-in if a court is open: $4 resident, $5 non-resident. Booking needs a $14 resident card." }
     } },
     "Beverly Hills, City of": { "link": "https://www.beverlyhills.org/540/Tennis", "checked": "2026-12-24", "tier": "low-cost", "fee": "$12/hr resident, $17/hr non-resident. Under 18 pays half.", "sites": {
       "La Cienega Park": { "name": "La Cienega Tennis Center", "count": 13, "lights": "yes" },
@@ -99,7 +99,7 @@
       "Wardlow Park": "not on the city's tennis page",
       "Whaley Park": "not on the city's tennis page"
     } },
-    "Monterey Park, City of": { "link": "https://www.montereypark.ca.gov/1434/Recreation-Activities", "play": "walk-on", "checked": "2026-12-24", "tier": "free", "fee": "Free drop-in.", "sites": {
+    "Monterey Park, City of": { "link": "https://www.montereypark.ca.gov/1434/Recreation-Activities", "play": "walk-on", "checked": "2026-12-24", "tier": "free", "fee": "Free.", "sites": {
       "Barnes Park (City of Monterey Park)": { "count": 1, "notes": "The city now lists one tennis court and six pickleball courts here." },
       "Garvey Ranch Park": { "count": 2, "lights": "yes" },
       "George E. Elder Park": { "count": 4, "lights": "yes" },
@@ -107,32 +107,32 @@
       "Sequoia Park": { "count": 2, "lights": "yes" },
       "Sunnyslopes Park": { "count": 2 }
     }, "skip": { "Bella Vista Park": "the city lists pickleball only" } },
-    "Diamond Bar, City of": { "link": "https://diamondbarca.gov/296/Picnic-Field-Court-Reservations", "play": "walk-on", "checked": "2026-12-24", "tier": "free", "fee": "Free drop-in.", "sites": {
+    "Diamond Bar, City of": { "link": "https://diamondbarca.gov/296/Picnic-Field-Court-Reservations", "play": "walk-on", "checked": "2026-12-24", "tier": "free", "fee": "Free.", "sites": {
       "Pantera Park": { "lights": "yes" }, "Ronald Reagan Park": { "lights": "yes" }, "Maple Hill Park": { "lights": "yes" }
     } },
-    "Gardena, City of": { "link": "https://cityofgardena.org/wp-content/uploads/2026/07/City-Fee-Schedule-Effective-July-1-2026.pdf", "checked": "2026-12-24", "tier": "free", "fee": "Free for recreational use (city fee schedule, July 1, 2026)." },
+    "Gardena, City of": { "link": "https://cityofgardena.org/wp-content/uploads/2026/07/City-Fee-Schedule-Effective-July-1-2026.pdf", "checked": "2026-12-24", "tier": "free", "fee": "Free for recreational use." },
     "South Pasadena, City of": { "link": "https://www.southpasadenaca.gov/", "checked": "2026-12-24", "tier": "low-cost", "fee": "$30/hr resident, $38/hr non-resident (rates from July 6, 2026).", "sites": {
       "Garfield Park (City of South Pasadena)": { "lights": "yes" }, "Orange Grove Park (City of South Pasadena)": { "lights": "yes" }
     } },
-    "Glendale, City of": { "link": "https://www.glendaleca.gov/government/departments/community-services-parks", "play": "walk-on", "checked": "2026-12-24", "fee": "First come, first served. The city page does not state a price.", "sites": {
+    "Glendale, City of": { "link": "https://www.glendaleca.gov/government/departments/community-services-parks", "play": "walk-on", "checked": "2026-12-24", "fee": "The city states no price.", "sites": {
       "Fremont Park": { "play": null, "fee": "Run by a tennis operator. Hourly rate not confirmed." },
       "Glorietta Park": { "play": null, "fee": "Run by a tennis operator. Hourly rate not confirmed." },
       "Glenoaks Park": { "tier": "free", "fee": "Free.", "lights": "no" },
       "Emerald Isle park": { "name": "Emerald Isle Park" }
     } },
-    "Burbank, City of": { "link": "https://www.burbankca.gov/web/parks-recreation/drop-in-sports", "play": "walk-on", "checked": "2026-12-24", "fee": "Drop-in, first come, first served. The city page does not state a price.", "sites": {
+    "Burbank, City of": { "link": "https://www.burbankca.gov/web/parks-recreation/drop-in-sports", "play": "walk-on", "checked": "2026-12-24", "fee": "The city states no price.", "sites": {
       "McCambridge Rec. Center": { "name": "Burbank Tennis Center (McCambridge Park)", "address": "1515 N Glenoaks Blvd", "play": null, "fee": "Hourly courts. No official rate found." },
       "Verdugo Park (City of Burbank)": { "lights": "yes" }, "Mountain View Park (City of Burbank)": { "lights": "yes" }, "Brace Canyon Park": { "lights": "yes" }
     } },
-    "Pasadena, City of": { "link": "https://www.cityofpasadena.net/parks-and-rec/sports-field/tennis-courts/", "checked": "2026-12-24", "fee": "Open for public use. The city page does not state a price.", "sites": {
+    "Pasadena, City of": { "link": "https://www.cityofpasadena.net/parks-and-rec/sports-field/tennis-courts/", "checked": "2026-12-24", "fee": "Open to the public. The city states no price.", "sites": {
       "Brookside Park": { "count": 5, "lights": "yes" }, "Brenner Park": { "lights": "yes" }, "Eaton Blanche Park": { "lights": "yes" }, "Grant Park": { "lights": "yes" }, "Hamilton Park (City of Pasadena)": { "lights": "yes" }
     } },
-    "Arcadia, City of": { "link": "https://www.arcadiaca.gov/government/recreation/parks_facilities/park_rules.php", "play": "walk-on", "checked": "2026-12-24", "fee": "First come, first served. The city page does not state a price." },
-    "San Dimas, City of": { "link": "https://sandimasca.gov/business_detail_T5_R67.php", "play": "walk-on", "checked": "2026-12-24", "fee": "First come, first served. The city page does not state a price.", "sites": {
+    "Arcadia, City of": { "link": "https://www.arcadiaca.gov/government/recreation/parks_facilities/park_rules.php", "play": "walk-on", "checked": "2026-12-24", "fee": "The city states no price." },
+    "San Dimas, City of": { "link": "https://sandimasca.gov/business_detail_T5_R67.php", "play": "walk-on", "checked": "2026-12-24", "fee": "The city states no price.", "sites": {
       "Ladera Serra Park": { "lights": "yes" }, "Lone Hill Park": { "lights": "yes" }, "Marchant Park": { "lights": "yes" }, "Pioneer Park (City of San Dimas)": { "lights": "yes" },
-      "SportsPlex": { "name": "San Dimas SportsPlex", "play": null, "lights": "yes", "fee": "Can be reserved for events. The city page does not state a price." }
+      "SportsPlex": { "name": "San Dimas SportsPlex", "play": null, "lights": "yes", "fee": "The city states no price. Can be reserved for events." }
     } },
-    "Santa Clarita, City of": { "play": "walk-on", "link": "https://santaclarita.gov/recreation/tennis/", "checked": "2026-12-24", "fee": "Open play whenever no city class is running. The city page does not state a price.", "sites": {
+    "Santa Clarita, City of": { "play": "walk-on", "link": "https://santaclarita.gov/recreation/tennis/", "checked": "2026-12-24", "fee": "The city states no price. Open when no city class is on.", "sites": {
       "Valencia Glen Park": { "lights": "yes" }, "Valencia Heritage Park": { "lights": "yes" }, "Valencia Summit Park": { "lights": "yes" }
     } },
     "Torrance, City of": { "play": "reserve", "link": "https://www.torranceca.gov/Our-Community/Classes-and-Programs/Classes-Programs/Pickleball-and-Tennis", "checked": "2026-12-24", "fee": "Booked through the city's Rec partner site. Rate not confirmed.", "sites": {
@@ -210,7 +210,7 @@
     { "id": "vermont-canyon", "name": "Vermont Canyon Tennis Courts (Griffith Park)", "neighborhood": "Griffith Park", "address": "2715 Vermont Canyon Rd", "lat": 34.1215, "lng": -118.2934, "court_count": 12, "demand_tier": "high", "lights": "no", "lights_source": "city", "notes": "Reservable. Scenic. Heavy weekend demand." },
     { "id": "griffith-central-la", "name": "Griffith Park Central Courts", "neighborhood": "Griffith Park", "lat": 34.1332, "lng": -118.2827, "court_count": 4, "count_note": "OpenStreetMap only", "tier": "unconfirmed", "fee_url": "https://recreation.parks.lacity.gov/sports/tennis/free", "notes": "On neither the City's free list nor its pay list." },
     { "id": "oakwood-recreation-center-la", "name": "Oakwood Recreation Center", "neighborhood": "Venice", "address": "767 California Ave", "lat": 33.9947, "lng": -118.4636, "court_count": null, "count_note": "On the City's free-tennis list; number of courts not known" },
-    { "id": "vista-canyon-park-santa-clarita", "name": "Vista Canyon Park", "neighborhood": "Santa Clarita", "lat": 34.4166, "lng": -118.4299, "court_count": 2, "tier": "unconfirmed", "play": "walk-on", "lights": "yes", "lights_source": "city", "fee": "Open play whenever no city class is running. The city page does not state a price.", "fee_url": "https://santaclarita.gov/recreation/tennis/", "checked": "2026-12-24" },
+    { "id": "vista-canyon-park-santa-clarita", "name": "Vista Canyon Park", "neighborhood": "Santa Clarita", "lat": 34.4166, "lng": -118.4299, "court_count": 2, "tier": "unconfirmed", "play": "walk-on", "lights": "yes", "lights_source": "city", "fee": "The city states no price. Open when no city class is on.", "fee_url": "https://santaclarita.gov/recreation/tennis/", "checked": "2026-12-24" },
     { "id": "naples-tennis-courts-long-beach", "name": "Naples Tennis Courts", "neighborhood": "Long Beach", "address": "Tivoli Dr", "lat": 33.7561, "lng": -118.1268, "court_count": 2, "count_note": "OpenStreetMap only", "tier": "unconfirmed", "fee": "Named on the city page without a price.", "fee_url": "https://www.longbeach.gov/park/recreation-programs/sports-and-athletics/tennis-courts/", "checked": "2026-12-24" },
     { "id": "pearl-mariners", "name": "Pearl Apartments / Mariners Village MDR", "neighborhood": "Marina del Rey", "lat": 33.9762, "lng": -118.4521, "court_count": 4, "tier": "private", "demand_tier": "low", "notes": "Residents-only. Listed for completeness; access requires lease." },
     { "id": "la-tennis-club", "name": "Los Angeles Tennis Club", "neighborhood": "Hancock Park", "lat": 34.0826, "lng": -118.33, "court_count": 17, "tier": "private", "demand_tier": "low", "notes": "Members-only historic club. Not accessible without membership." }

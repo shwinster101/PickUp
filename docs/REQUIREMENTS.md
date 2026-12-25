@@ -1,6 +1,6 @@
 # OpenCourt LA — Software Requirements Specification (SRS)
 
-**Version:** 1.5.0 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
+**Version:** 1.5.1 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
 
 This document consolidates every requirement stated across the CourtFinder project threads into one north star. Each requirement has an ID, a priority, a phase, and a status against the current build.
 
@@ -53,7 +53,7 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 
 | ID | Requirement | Pri | Phase | Status |
 |---|---|---|---|---|
-| FR-10 | Access model: Free / Pay / Price unknown (`unconfirmed`) / Private-members, each public site with its official link, lights and whether you walk on or reserve | M | 1 | ✅ |
+| FR-10 | Access model: Free / Pay / Price ? (`unconfirmed`) / Private-members, each public site with its official link, lights and whether you walk on or reserve | M | 1 | ✅ |
 | FR-11 | Filter by sport: tennis, pickleball, or all; multi-sport sites appear under both | M | 1 | ✅ |
 | FR-12 | Filter by access tier | M | 1 | ✅ |
 | FR-13 | Filter by likely status (open / toss-up / full) | S | 1 | ✅ |
@@ -67,7 +67,7 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 | FR-20 | Output: 🟢 Likely Open / 🟡 Toss-up / 🔴 Likely Full, and "Too dark" when nobody can play | M | 1 | ✅ |
 | FR-21 | Heuristic inputs: hour of day, day of week (weekend bump), court count, demand tier | M | 1 | ✅ |
 | FR-22 | Order of evidence: fresh live report (< TTL), darkness, the walk-on record (FR-26), heuristic | M | 1 | ✅ |
-| FR-23 | UI labels the signal source honestly: "Live signal" vs "From N player reports" vs "Heuristic estimate" | M | 1 | ✅ |
+| FR-23 | UI labels the signal source honestly: "Live signal" vs "Player reports" vs "Our guess, no player report" | M | 1 | ✅ |
 | FR-24 | Re-score automatically every 10 min during a session | S | 1 | ✅ |
 | FR-26 | The walk-on record: reports by court, weekday or weekend and time band, shown from 3 reports by 2 players | M | 2 | ✅ |
 | FR-27 | "Where can I walk on now?": one walk-on court near the player, with the reason | M | 2 | ✅ |
@@ -77,7 +77,7 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 
 | ID | Requirement | Pri | Phase | Status |
 |---|---|---|---|---|
-| FR-30 | Three-button report UI: Open / Mixed / Full — no forms, < 5 s to submit | M | 1 | ✅ |
+| FR-30 | Three-button report UI: Open / Some wait / Full — no forms, < 5 s to submit | M | 1 | ✅ |
 | FR-31 | Report persisted client-side (localStorage), last 5 per court | M | 1 | ✅ |
 | FR-32 | Report TTL = 90 min (tunable constant `REPORT_TTL_MINUTES`) | S | 1 | ✅ |
 | FR-33 | Live-report courts show a pulsing "Live" badge in list and a marker dot | S | 1 | ✅ |
@@ -91,7 +91,7 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 |---|---|---|---|---|
 | FR-40 | Palette keyed to the next Grand Slam: Roland-Garros clay, Wimbledon purple/green, US Open blue, Australian Open teal | S | 1 | ✅ |
 | FR-41 | Theme activates ~4 weeks before each slam, persists through it | S | 1 | ✅ |
-| FR-42 | Header pill shows "Next: X" or "X — Live"; sidebar hint explains the palette | C | 1 | ✅ |
+| FR-42 | Header pill shows "Next: X" or "X — Live" (the sidebar hint went in v1.5.1) | C | 1 | ✅ |
 | FR-43 | Calendar externalized in `grand-slams.json`; annual update only | S | 1 | ✅ |
 | FR-44 | Pre-JS default theme in `index.html` matches current season (no flash) | C | 1 | ✅ |
 

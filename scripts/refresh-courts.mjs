@@ -52,9 +52,9 @@ function lightsFrom(pitches) {
 
 function countNote(county, osm) {
   if (county === osm) return null;
-  if (!osm) return 'County inventory only; none drawn on OpenStreetMap';
-  if (!county) return 'OpenStreetMap only; not in the County inventory';
-  return `County inventory says ${county}, OpenStreetMap shows ${osm}`;
+  if (!osm) return 'County list only';
+  if (!county) return 'OpenStreetMap only';
+  return `County says ${county}, OpenStreetMap ${osm}`;
 }
 
 /* ---------- the catalogue ---------- */

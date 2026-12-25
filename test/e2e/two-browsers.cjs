@@ -142,7 +142,7 @@ const detail = (page) => page.evaluate(() => {
   const row = Array.from(document.querySelectorAll('.detail-row')).find(r => (r.querySelector('.detail-key') || {}).textContent === 'Recent reports');
   return { open: document.getElementById('detail-panel').classList.contains('open'), name: q('#detail-name'), label: q('.detail-status-label'), note: q('.detail-status-note'), source: q('.detail-status-source'), reports: row ? row.querySelector('.detail-val').textContent.trim() : null };
 });
-const reportCount = (txt) => { if (txt === 'None yet') return 0; const m = /^(\d+) in the last 90 min$/.exec(txt || ''); return m ? Number(m[1]) : NaN; };
+const reportCount = (txt) => { if (txt === null) return 0; /* the row is hidden until there is a report */ const m = /^(\d+) in the last 90 min$/.exec(txt || ''); return m ? Number(m[1]) : NaN; };
 // courts_live.recent_report_count for one court, read through the page's own client (uncapped, unlike the
 // live_reports array behind the panel's "Recent reports" row, which courts_live limits to 5).
 const recentCount = (page, id) => page.evaluate(async (cid) => {

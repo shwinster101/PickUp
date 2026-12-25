@@ -34,6 +34,7 @@ const seen = (said_open, said_full, reports) => ({ history: [{ weekend: false, b
 assert.deepEqual([status(seen(4, 1, 6), evening), status(seen(1, 5, 6), evening), status(seen(2, 2, 4), evening)], ['open', 'full', 'toss'], 'two thirds decides, else toss-up');
 assert.equal(status(seen(6, 0, 6), noon), 'full', 'a record for another time of day is not used: this is the guess for a busy one-court site');
 assert.equal(availabilityNote(scoreAvailability(court(seen(4, 1, 6)), evening), court({})), '4 of 6 reports said open on weekdays 5–9 PM.');
+assert.equal(availabilityNote(scoreAvailability(court({}), noon), court({})), '', 'a guess gets no sentence that sounds like knowledge');
 
 /* ---------- the pick ---------- */
 const here = { lat: 34, lng: -118.4 };
@@ -42,6 +43,8 @@ const pick = (list, t = evening) => (bestWalkOn(list, here, t) || { court: {} })
 const open = seen(6, 0, 6), full = seen(0, 6, 6);
 assert.equal(pick([near('near-full', 1, full), near('open', 4, open)]), 'open', 'an open court is worth a few more miles');
 assert.equal(pick([near('near-full', 1, full), near('far-open', 20, open)]), 'near-full', 'but not twenty');
+assert.equal(pick([near('one-court', 1, { court_count: 1, demand_tier: null }), near('six-courts', 3, { court_count: 6, demand_tier: null })]), 'six-courts', 'a guess about one court is not worth the shorter drive');
+assert.equal(pick([near('one-court', 1, open), near('six-courts', 3, open)]), 'one-court', 'unless players found it open');
 assert.equal(pick([near('reserve', 0, { ...open, play: 'reserve' }), near('dark', 0, { lights: 'no' }), near('walk', 5, open)]), 'walk', 'never a reservation court or a dark one');
 assert.equal(pick([near('a', 1, open)], late), undefined, 'nothing at 11 PM');
 console.log('  ok   darkness, the walk-on record and the walk-on-now pick');
