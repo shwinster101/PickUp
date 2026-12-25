@@ -54,7 +54,7 @@
       <button class="inbox-btn hidden" id="inbox-btn" type="button" aria-label="Notifications">
         <span aria-hidden="true">🔔</span><span class="inbox-count hidden" id="inbox-count">0</span>
       </button>
-      <span class="version">v1.3.1</span>
+      <span class="version">v1.4.0</span>
     </div>
     <div class="inbox" id="inbox" aria-live="polite"></div>
   </header>
@@ -75,7 +75,7 @@
   <aside class="sidebar">
     <div class="sidebar-header">
       <h1 class="sidebar-title">Find an <em>open court</em>.</h1>
-      <p class="sidebar-subtitle">Tennis & pickleball across LA County. Availability scored from court count, time of day, and demand — sharpened by live reports from other players.</p>
+      <p class="sidebar-subtitle">Every public tennis site we can find in LA County: price, lights, court count and location. Availability is an estimate, sharpened by live reports from other players.</p>
       <div class="data-source" id="data-source" data-source="offline">Loading…</div>
       <!-- M4: one line for a sign-in link that failed (an expired magic link lands here with #error=…) -->
       <div class="auth-notice hidden" id="auth-notice" role="status"></div>
@@ -98,8 +98,17 @@
         <div class="chip-row" id="tier-chips">
           <button class="chip active" data-filter="tier" data-value="all">All</button>
           <button class="chip" data-filter="tier" data-value="free">Free</button>
-          <button class="chip" data-filter="tier" data-value="low-cost">Low-cost</button>
+          <button class="chip" data-filter="tier" data-value="low-cost">Pay</button>
+          <button class="chip" data-filter="tier" data-value="unconfirmed">Price unknown</button>
           <button class="chip" data-filter="tier" data-value="private">Private</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">Lights</div>
+        <div class="chip-row" id="lights-chips">
+          <button class="chip active" data-filter="lights" data-value="all">All</button>
+          <button class="chip" data-filter="lights" data-value="yes">Lighted</button>
         </div>
       </div>
 
@@ -130,11 +139,13 @@
       </div>
     </div>
 
+    <div class="list-count" id="list-count" role="status"></div>
     <div class="court-list" id="court-list"></div>
     <div class="season-hint">
       <strong id="hint-title">Season</strong>
       <span id="hint-body">—</span>
     </div>
+    <p class="data-credit">Court data: LA County and City of LA open data · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · city pages, <span id="data-date"></span></p>
   </aside>
 
   <!-- MAP -->
@@ -147,8 +158,8 @@
     <div id="map"></div>
     <div class="map-loading" id="map-loading">Loading map…</div>
     <div class="map-key-warning" id="key-warning">
-      <strong>Add your Google Maps API key</strong><br>
-      Replace <code>YOUR_GOOGLE_MAPS_API_KEY</code> at the bottom of <code>index.html</code>. Restrict the key by HTTP referrer in Google Cloud Console before pushing to GitHub.
+      <strong>The map has not loaded yet</strong><br>
+      The court list still works. If the map stays away, reload the page. Running your own copy? See <code>docs/SETUP.md</code> for the Google Maps key.
     </div>
 
     <div class="map-legend">
@@ -187,8 +198,9 @@
   2. Enable the "Maps JavaScript API" for your project.
   3. Restrict the key by HTTP referrer (your GitHub Pages domain).
   4. Replace YOUR_GOOGLE_MAPS_API_KEY below with the real key.
+  `defer` without `async`: it must run after app.js, which defines the initMap callback.
 -->
-<script async defer
+<script defer
   src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAvCG3ZpJZtAKwqnAH9S4QnYCN8LyT-zig&libraries=marker&callback=initMap&loading=async">
 </script>
 

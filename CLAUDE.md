@@ -1,5 +1,17 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.4.0 — EVERY PUBLIC TENNIS SITE, WITH ITS PRICE, LIGHTS AND SOURCE.** Owner (2026-12-24): "create a tool that maps
+and tracks all the LA free public access courts, any associated pricing with a link, how many courts and lights, and of
+course location", narrowed to "Tennis courts", with Google Maps as the primary interface. The catalogue goes from 20
+hand-typed sites to 303 (301 public, 1,007 courts), rebuilt by `scripts/refresh-courts.mjs` from LA County, City of LA and
+OpenStreetMap data plus hand-read city pages in `scripts/court-facts.json`; its printed diff is the tracking record. A price
+no official page confirms reads "Price unknown" (new tier `unconfirmed`, migration 0006), never free. Court facts now always
+come from `courts.json`; the database adds only reports and pickups. The list follows the map. Fixed: the map was blank when
+Google's script beat `app.js` (2 of 9 live loads). **Changed facts:** Riverside and Poinsettia are pay; El Segundo and Owen Park
+prices are not confirmed; "Low-cost" reads "Pay"; MacArthur Park (no tennis in any source) is out. **Open:** the live database
+needs `0006` and the new seed; until then new sites show no reports or pickups. Working note, with the repo audit:
+`working/2026-12-24-tennis-catalogue-and-audit.md`.
+
 **v1.3.4 — THE LIST ABOVE THE FOLD ON PHONES.** Owner (2026-10-19): "Run item 1, the list above the fold,
 since finding a court is the first thing a visitor does." Below 880px the sidebar hero is its title and the
 data-source line (the subtitle is hidden), the sport chips stay on the face and tier + status fold behind one
@@ -200,9 +212,9 @@ localStorage reports, seasonal Grand Slam theming, consolidated SRS. See `docs/R
 
 PickUp, rebuilt on the OpenCourt structure: a **no-build-step HTML/CSS/JS** web app deployed to
 GitHub Pages on push to `main` (`.github/workflows/pages.yml`; a Cloudflare Pages project also builds
-the repository). It is a court finder for recreational tennis and pickleball in Los Angeles County
+the repository). It is a court finder for public tennis in Los Angeles County (pickleball where a site is known for it)
 (`index.html`, `assets/js/app.js`, `assets/js/backend.js`, `assets/js/config.js`,
-`assets/css/styles.css`, seed data in `assets/data/courts.json` and `grand-slams.json`) with the PickUp
+`assets/css/styles.css`, the catalogue in `assets/data/courts.json`, `grand-slams.json`) with the PickUp
 people flow on the page — profiles, pickups on courts, invitations, the inbox, friends, results, MVP,
 standing, an account you can keep — on a **Supabase Postgres backend defined entirely by
 `supabase/migrations/`** (PostgREST + RPC + RLS + one realtime publication; no server code). The page
@@ -230,6 +242,7 @@ tomorrow. There is no package manager and no framework; the only runtime depende
 - **Identity from the database, never from the client.** A row's owner is `auth.uid()` or the
   server-minted anonymous id; no header, body field or query parameter names the actor. Every
   organiser-only, invitee-only, capacity and one-vote rule lives in SQL under row-level security.
+- **A price comes from an official page or it is unconfirmed.** Edit `scripts/court-facts.json`, never `courts.json` by hand.
 - **No build step until a build step is necessary.** Plain HTML/CSS/JS, deployable as-is; a client
   library is a pinned CDN script.
 - **Forward-compatible schema.** Every record carries `metro`; migrations add, never rename or drop
@@ -256,11 +269,12 @@ solution.
 ## Verification
 
 ```bash
-sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current
+sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current, catalogue rules
+node scripts/refresh-courts.mjs  # rebuild the catalogue and print what changed; then re-export supabase/seed.sql
 sh scripts/check.sh --backend    # + migrations, RLS matrix, the ported 2021 flows and the realtime publication
-                                 #   on a throwaway PostgreSQL (182 assertions)
+                                 #   on a throwaway PostgreSQL (183 assertions)
 python3 -m http.server 8000      # the only local origin the Maps key allows; then, with Playwright on NODE_PATH:
-PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # 20 pins, no errors
+PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, no errors
 PORT=8000 node test/browser/check-backend.cjs test/browser/fake-supabase.js /tmp/backend.png  # every screen, errors []
 sh test/e2e/local-stack.sh start && sh test/e2e/smoke-local-backend.sh                        # the stand-in, 44 checks
 OC_SUPABASE_URL=http://127.0.0.1:54400 OC_SUPABASE_ANON_KEY=local-anon node test/e2e/two-browsers.cjs  # 8 steps

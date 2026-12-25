@@ -56,13 +56,14 @@ case "$(hdr Access-Control-Allow-Methods)" in *GET*POST*PUT*PATCH*DELETE*OPTIONS
 check "OPTIONS preflight → $STATUS with Allow-Origin *, the supabase-js headers and all six methods" $((c1 + c2 + c3 + c4)) "status=$STATUS origin=$(hdr Access-Control-Allow-Origin) headers=$allow_h"
 
 # 2. courts as anon
-req GET '/rest/v1/courts_live?select=id,name&limit=25'
+COURTS=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["courts"]))' "$(dirname "$0")/../../assets/data/courts.json")
+req GET '/rest/v1/courts_live?select=id,name&limit=1000'
 n=$(py 'len(d)')
-[ "$STATUS" = 200 ] && [ "$n" = 20 ]; check "GET courts_live?select=id,name&limit=25 as anon → 200 and 20 rows" $? "status=$STATUS rows=$n $(head -c 200 "$WORK/body")"
+[ "$STATUS" = 200 ] && [ "$n" = "$COURTS" ]; check "GET courts_live?select=id,name&limit=1000 as anon → 200 and every court ($COURTS)" $? "status=$STATUS rows=$n $(head -c 200 "$WORK/body")"
 [ "$(hdr Access-Control-Allow-Origin)" = '*' ]; check "every response carries Access-Control-Allow-Origin: *" $? "$(hdr Access-Control-Allow-Origin)"
 req GET '/rest/v1/courts_live?select=id&limit=3' '' '' 'Prefer: count=exact'
-case "$(hdr Content-Range)" in 0-2/20) c=0 ;; *) c=1 ;; esac
-check "Prefer: count=exact → Content-Range 0-2/20" $c "$(hdr Content-Range)"
+case "$(hdr Content-Range)" in 0-2/"$COURTS") c=0 ;; *) c=1 ;; esac
+check "Prefer: count=exact → Content-Range 0-2/$COURTS" $c "$(hdr Content-Range)"
 
 # 3. the inbox as anon: 0002 grants select on my_notifications to authenticated only, so anon gets
 #    "permission denied for view my_notifications" (42501), which PostgREST answers 401 when no JWT was sent.

@@ -171,7 +171,7 @@ the exit code is 1 on any `FAIL` (`SKIP` is not a failure).
 
 | Step | What must be seen |
 |---|---|
-| 1 | A loads; `#data-source` reads "Shared data" (20 s); the court list has 20 rows |
+| 1 | A loads; `#data-source` reads "Shared data" (20 s); the court list has every row of `courts.json` |
 | 2 | A opens the court and taps **Open**; feedback "Thanks. Marked as open just now — shared with everyone for 90 min."; status source "◉ Live signal" |
 | 3 | B loads fresh, opens the same court: "◉ Live signal", "Likely open", "Reported N min ago by a player on the ground.", and *Recent reports* = what A saw before its tap + 1 (B reported nothing) |
 | 4 | A starts a pickup (the name prompt first, then the form with a note, two hours ahead); the row reads "1/4 players · by Ada … · yours · …" |

@@ -79,7 +79,7 @@ Replace `YOUR_GOOGLE_MAPS_API_KEY` with your actual key.
 
 > ⚠️ Because this is a static site with no build step in v1, the key is embedded in HTML. That's fine as long as it's restricted by referrer. **Do not** commit an unrestricted key.
 
-Reload the page. The map should appear with all 20 court markers and an auto-fit zoom level showing the full LA footprint.
+Reload the page. The map should appear with every court marker and an auto-fit zoom level showing the full LA footprint.
 
 ---
 
@@ -132,14 +132,15 @@ If you want `opencourt.la` or similar instead of `username.github.io/opencourt-l
 
 ## 5. Updating court data
 
-In v1, court data lives in `assets/data/courts.json`. To add or edit a court:
+`assets/data/courts.json` is generated. To change a price, link, light or count:
 
-1. Open the file in VS Code (NOT TextEdit on macOS — it will RTF-corrupt it)
-2. Add or modify entries following the existing schema
-3. Validate the JSON: `python3 -c "import json; json.load(open('assets/data/courts.json'))"`
-4. Commit + push — the Actions workflow redeploys automatically
+1. Edit `scripts/court-facts.json` (one entry per park, keyed by owner agency and park name)
+2. Run `node scripts/refresh-courts.mjs` and read what it prints: every added, removed or changed fact
+3. Run `node scripts/export-courts-seed.mjs > supabase/seed.sql`, then `sh scripts/check.sh`
+4. Commit and push. The page shows the new facts at once
+5. Re-run `supabase/seed.sql` on the database so new sites can take reports and pickups
 
-In Phase 2, this file moves to a Supabase Postgres table and updates happen through the database instead.
+Behind a proxy, prefix step 2 with `NODE_USE_ENV_PROXY=1` (Node 22.21 or newer).
 
 ---
 

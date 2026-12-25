@@ -23,5 +23,7 @@ lines.push(rows.join(',\n'));
 lines.push(`on conflict (id) do update set`);
 lines.push(`  metro = excluded.metro, name = excluded.name, neighborhood = excluded.neighborhood, lat = excluded.lat, lng = excluded.lng,`);
 lines.push(`  sports = excluded.sports, tier = excluded.tier, court_count = excluded.court_count, demand_tier = excluded.demand_tier,`);
-lines.push(`  notes = excluded.notes, last_updated = excluded.last_updated, updated_at = now();`);
+lines.push(`  notes = excluded.notes, is_active = true, last_updated = excluded.last_updated, updated_at = now();`);
+// A site that left the catalogue is switched off, never deleted: reports and pickups point at its row.
+lines.push(`update public.courts set is_active = false where source = 'curated' and id not in (${data.courts.map((c) => q(c.id)).join(', ')});`);
 process.stdout.write(lines.join('\n') + '\n');

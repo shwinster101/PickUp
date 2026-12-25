@@ -5,7 +5,7 @@
 //     NODE_PATH=/opt/node22/lib/node_modules:/opt/node-tools/node_modules node test/e2e/two-browsers.cjs
 //
 // Two isolated Chromium contexts (A and B: fresh storage each, so two anonymous users) walk the page:
-//   1. A loads; #data-source reads "Shared data"; the court list has 20 rows.
+//   1. A loads; #data-source reads "Shared data"; the court list has every row of courts.json.
 //   2. A opens OC_COURT and taps the "Open" report button; the feedback says it was shared; the status
 //      source reads the live wording.
 //   3. B loads fresh and opens the same court: the live wording, the age, and courts_live's uncapped
@@ -238,10 +238,10 @@ async function step(n, name, needs, fn) {
   let pickupId = null;
   let shareLink = null;
 
-  await step(1, 'A loads · "Shared data" · 20 courts listed', [], async () => {
+  await step(1, 'A loads · "Shared data" · every court listed', [], async () => {
     const src = await load(A.page, PAGE_URL);
     const n = await waitFor(A.page, () => document.querySelectorAll('#court-list .court-item').length || false, null, 'the court list');
-    if (n !== 20) throw new Error(`#data-source "${src}" · court list has ${n} rows, expected 20`);
+    if (n !== courts.length) throw new Error(`#data-source "${src}" · court list has ${n} rows, expected ${courts.length}`);
     return `#data-source "${src}" · ${n} court rows`;
   });
 

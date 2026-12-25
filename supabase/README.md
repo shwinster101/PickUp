@@ -13,7 +13,8 @@ migrations create; every rule lives in SQL under `auth.uid()` and row-level secu
 | `migrations/0003_friends_results_mvp.sql` | M3 | `friendships` and its functions, `search_players`, `pickup_teams`, `record_result`, `mvp_votes`, `vote_mvp`, `finalize_due_mvp_votes`, `expire_stale_pickups`, the `player_standing` view |
 | `migrations/0004_schedules.sql` | — | the three `pg_cron` jobs (prints a notice where pg_cron is absent) |
 | `migrations/0005_realtime.sql` | M4 | adds `pickups`, `pickup_attendees` and `notifications` to the `supabase_realtime` publication where it exists (reports stay polled: author-only RLS) |
-| `seed.sql` | — | the 20 curated courts, generated from `assets/data/courts.json` by `scripts/export-courts-seed.mjs` |
+| `migrations/0006_unconfirmed_tier.sql` | — | the `unconfirmed` access tier: a public court whose price no official page confirms |
+| `seed.sql` | — | every court in the catalogue (a site that left it is switched off, not deleted), generated from `assets/data/courts.json` by `scripts/export-courts-seed.mjs` |
 
 ## One command
 
@@ -60,7 +61,8 @@ scripts/provision-supabase.sh --check   # project healthy · config.js holds the
 4. **Run the migrations in order** in the SQL editor (paste each file whole), or with the CLI:
    `supabase link --project-ref <ref>` then `supabase db push`. Expected: no errors; 0004 prints
    "pg_cron jobs scheduled"; 0005 prints one "added to supabase_realtime" notice per table.
-5. **Run `seed.sql`**. Expected: 20 rows in `courts`; `select count(*) from courts_live` → 20.
+5. **Run `seed.sql`**. Expected: `select count(*) from courts_live` equals the number of sites in `assets/data/courts.json`.
+   Re-run it after every `scripts/refresh-courts.mjs`: until then the page shows new sites without reports or pickups.
 6. **Put the URL and anon key into `assets/js/config.js`** (Project Settings → API). The anon key
    is a public, publishable credential; the service-role key must never leave the dashboard.
 7. **Open the page**: the sidebar reads "Shared data"; a report on one browser shows on another

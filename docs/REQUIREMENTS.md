@@ -1,6 +1,6 @@
 # OpenCourt LA — Software Requirements Specification (SRS)
 
-**Version:** 1.3.1 · **Date:** 2026-10-18 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
+**Version:** 1.4.0 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
 
 This document consolidates every requirement stated across the CourtFinder project threads into one north star. Each requirement has an ID, a priority, a phase, and a status against the current build.
 
@@ -46,18 +46,18 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 | FR-03 | Sidebar list of courts synced with map; click list → map pans and highlights; click marker → list scrolls and highlights | M | 1 | ✅ |
 | FR-04 | Detail panel per court: name, neighborhood, tier, court count, demand tier, notes, sports, directions link | M | 1 | ✅ |
 | FR-05 | "Directions" deep-links to Google Maps navigation | S | 1 | ✅ |
-| FR-06 | Curated dataset of ~20 sites (Phase 1) → ~50 sites (Phase 2) | M | 1→2 | 🔶 20/50 |
-| FR-07 | Coordinates verified against ground truth for every listed court | M | 1.5 | ⬜ |
+| FR-06 | Every public tennis site in LA County, rebuilt from sources by `scripts/refresh-courts.mjs` (was: ~20 → ~50 curated sites) | M | 1→2 | ✅ 303 |
+| FR-07 | Coordinates verified against ground truth for every listed court | M | 1.5 | 🔶 from County and OpenStreetMap; not visited |
 
 ### 3.2 Classification and filtering
 
 | ID | Requirement | Pri | Phase | Status |
 |---|---|---|---|---|
-| FR-10 | Three-tier access model: Free / Low-cost public (<$20/hr) / Private-members | M | 1 | ✅ |
+| FR-10 | Access model: Free / Pay / Price unknown (`unconfirmed`) / Private-members, each public site with its official link and lights | M | 1 | ✅ |
 | FR-11 | Filter by sport: tennis, pickleball, or all; multi-sport sites appear under both | M | 1 | ✅ |
 | FR-12 | Filter by access tier | M | 1 | ✅ |
 | FR-13 | Filter by likely status (open / toss-up / full) | S | 1 | ✅ |
-| FR-14 | Filters apply to list, map markers, and stat counters simultaneously | M | 1 | ✅ |
+| FR-14 | Filters apply to list, map markers, and stat counters simultaneously; the list and counters also follow the map view | M | 1 | ✅ |
 | FR-15 | Private courts always render as "full" from a public-access standpoint and expose no report buttons | M | 1 | ✅ |
 
 ### 3.3 Availability scoring
@@ -111,10 +111,10 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 | DR-01 | Court schema carries Phase 2 fields from day one: `metro`, `live_reports[]`, `last_reported_availability` | M | 1 | ✅ |
 | DR-02 | Court data lives in external `assets/data/courts.json`, loaded via `fetch()` | M | 1 | ✅ |
 | DR-03 | JSON has a `metadata` wrapper with `version`, `schema_version`, `last_updated` | S | 1 | ✅ |
-| DR-04 | `courts.json` migrates to Supabase Postgres `courts` table with identical columns | M | 2 | ⬜ |
+| DR-04 | `courts.json` is the source of court facts; the Postgres `courts` table holds what reports and pickups need (price, lights and address stay in the JSON) | M | 2 | ✅ |
 | DR-05 | `live_reports` table with FK to `courts`, RLS policies for write | M | 2 | ⬜ |
 | DR-06 | Every record tagged `metro` so multi-city is a query filter, not a refactor | M | 1 | ✅ |
-| DR-07 | Logged corrections honored: Westchester (not Westminster); Pearl + Mariners Village MDR combined; El Segundo P&R included; Sgt. Steve Owen Memorial Park as AV anchor; Mar Vista resurfaced Summer 2024 | M | 1 | ✅ |
+| DR-07 | Logged corrections honored: Westchester (not Westminster); Pearl + Mariners Village MDR combined; El Segundo P&R included; Sgt. Steve Owen Memorial Park as AV anchor; Mar Vista resurfaced Summer 2024; 2026-12-24: Riverside and Poinsettia are pay, MacArthur Park has no tennis, Douglas Park is tennis | M | 1 | ✅ |
 
 ---
 

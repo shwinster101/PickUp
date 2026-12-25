@@ -1,16 +1,16 @@
 #!/bin/sh
 # The gate for a no-build repository: data files parse, scripts parse, no secret-shaped strings, the seed
-# is current. Run from the repository root:  sh scripts/check.sh   (add --backend for the SQL test leg)
+# is current, the court catalogue holds its rules. Run from the repository root:  sh scripts/check.sh   (add --backend for the SQL test leg)
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
 
-echo "[1/4] JSON data files parse"
+echo "[1/5] JSON data files parse"
 for f in assets/data/*.json; do
   if python3 -m json.tool "$f" >/dev/null 2>&1; then echo "  ok   $f"; else echo "  FAIL $f"; fail=1; fi
 done
 
-echo "[2/4] JavaScript parses"
+echo "[2/5] JavaScript parses"
 for f in assets/js/*.js; do
   if command -v node >/dev/null 2>&1; then
     if node --check "$f" 2>/dev/null; then echo "  ok   $f"; else echo "  FAIL $f"; fail=1; fi
@@ -19,7 +19,7 @@ for f in assets/js/*.js; do
   fi
 done
 
-echo "[3/4] No secret-shaped strings in tracked files"
+echo "[3/5] No secret-shaped strings in tracked files"
 # Private keys, service-account files, Supabase service-role keys (by name, and any JWT whose payload
 # names the service_role), payment and GitHub tokens. The role name "service_role" alone is legitimate
 # SQL (grants to it live in the migrations and the test shim); the Maps browser key and the Supabase anon
@@ -47,9 +47,16 @@ else
   echo "  FAIL secret-shaped string found (see above)"; fail=1
 fi
 
-echo "[4/4] Backend seed is current"
+echo "[4/5] Backend seed is current"
 if command -v node >/dev/null 2>&1; then
   if node scripts/export-courts-seed.mjs | diff -q - supabase/seed.sql >/dev/null; then echo "  ok   supabase/seed.sql matches courts.json"; else echo "  FAIL supabase/seed.sql is stale: node scripts/export-courts-seed.mjs > supabase/seed.sql"; fail=1; fi
+else
+  echo "  skip (node not installed)"
+fi
+
+echo "[5/5] Court catalogue"
+if command -v node >/dev/null 2>&1; then
+  if node test/courts/catalogue.test.mjs; then :; else echo "  FAIL catalogue test"; fail=1; fi
 else
   echo "  skip (node not installed)"
 fi

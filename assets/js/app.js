@@ -1,9 +1,9 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.2.0
+   v1.4.0
    ============================================================
    This file is responsible for:
-   - Loading courts (shared backend when configured, bundled JSON otherwise)
+   - Loading courts: facts from courts.json, live signals from the backend when configured
    - Initializing Google Maps with auto-fit bounds
    - Rendering the court list + map markers + stats
    - Wiring filters, selection, and the detail panel
@@ -31,7 +31,7 @@ const CFG = window.OPENCOURT_CONFIG || {};
 const BE = (window.Backend && window.Backend.enabled) ? window.Backend : null;
 
 const state = {
-  filters: { sport: "all", tier: "all", status: "all" },
+  filters: { sport: "all", tier: "all", lights: "all", status: "all" },
   selectedId: null,
   markers: {},
   map: null,
@@ -108,21 +108,26 @@ function normaliseCourt(c) {
   });
 }
 
+// Court facts (price, lights, counts, place) always come from courts.json; the backend adds only what players
+// did. `shared` is false for a site the backend does not have yet: its facts show, reports and pickups do not.
+function withSignals(courts, rows) {
+  const byId = new Map(rows.map(r => [r.id, r]));
+  return courts.map(c => {
+    const { live_reports, last_reported_availability, open_pickup_count } = byId.get(c.id) || {};
+    return normaliseCourt({ ...c, live_reports, last_reported_availability, open_pickup_count, shared: byId.has(c.id) });
+  });
+}
+
 async function fetchCourts() {
-  if (BE) {
-    try {
-      const rows = await BE.fetchCourts();
-      state.dataSource = 'live';
-      return rows.map(normaliseCourt);
-    } catch (e) {
-      console.warn('Backend unreachable; using bundled courts.json', e);
-      state.dataSource = 'offline-fallback';
-    }
-  }
-  const res = await fetch('assets/data/courts.json');
+  const [res, rows] = await Promise.all([
+    fetch('assets/data/courts.json'),
+    BE ? BE.fetchCourts().catch(e => { console.warn('Backend unreachable; reports stay on this device', e); return null; }) : null
+  ]);
   if (!res.ok) throw new Error(`Failed to load courts.json: ${res.status}`);
   const data = await res.json();
-  return data.courts.map(normaliseCourt);
+  document.getElementById('data-date').textContent = `as of ${data.metadata.last_updated}`;
+  state.dataSource = !BE ? 'offline' : rows ? 'live' : 'offline-fallback';
+  return rows ? withSignals(data.courts, rows) : data.courts.map(normaliseCourt);
 }
 
 async function fetchSlams() {
@@ -285,7 +290,7 @@ function scoreAvailability(court, now = new Date()) {
 
   if (isWeekend && hour >= 9 && hour <= 18) pressure += 1;
 
-  const demandBoost = { low: 0, medium: 1, high: 2 }[court.demand_tier] || 0;
+  const demandBoost = { low: 0, medium: 1, high: 2 }[court.demand_tier] ?? 1; // most sites have no surveyed demand
   pressure += demandBoost;
 
   if (court.court_count >= 10) pressure -= 2;
@@ -332,6 +337,7 @@ function availabilityNote(score, court) {
    ============================================================ */
 window.initMap = function() {
   state.mapReady = true;
+  document.getElementById('key-warning').classList.remove('shown'); // Google was slow, not missing
   if (state.dataReady) buildMap();
 };
 
@@ -380,6 +386,13 @@ function buildMap() {
   COURTS.forEach(c => bounds.extend({ lat: c.lat, lng: c.lng }));
   state.map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: 60 });
 
+  // The list and the counts follow the map; far out, pins shrink to dots so 300 sites stay readable.
+  state.map.addListener('idle', () => {
+    state.map.getDiv().classList.toggle('zoomed-out', state.map.getZoom() < 11);
+    renderList();
+    renderStats();
+  });
+
   renderAll();
 }
 
@@ -391,7 +404,7 @@ function createMarker(court) {
   const pinEl = document.createElement('div');
   pinEl.className = `gm-pin ${score.status}${hasLive ? ' has-live' : ''}${hasGame ? ' has-game' : ''}`;
   pinEl.dataset.id = court.id;
-  pinEl.textContent = court.court_count;
+  pinEl.textContent = court.court_count ?? '?';
   pinEl.title = `${court.name} — ${availabilityLabel(score.status)}${hasGame ? ` — ${court.open_pickup_count} pickup${court.open_pickup_count > 1 ? 's' : ''} on` : ''}`;
   pinEl.setAttribute('role', 'button');
   pinEl.setAttribute('aria-label', pinEl.title);
@@ -410,14 +423,15 @@ function createMarker(court) {
     overlay.onAdd = function() {
       this.getPanes().overlayMouseTarget.appendChild(pinEl);
       pinEl.style.position = 'absolute';
+      pinEl.style.translate = '-50% -50%';
       pinEl.addEventListener('click', () => selectCourt(court.id, { fly: false }));
     };
     overlay.draw = function() {
       const projection = this.getProjection();
       if (!projection) return;
       const point = projection.fromLatLngToDivPixel(new google.maps.LatLng(court.lat, court.lng));
-      pinEl.style.left = (point.x - 15) + 'px';
-      pinEl.style.top = (point.y - 15) + 'px';
+      pinEl.style.left = point.x + 'px';
+      pinEl.style.top = point.y + 'px';
     };
     overlay.onRemove = function() { pinEl.remove(); };
     overlay.setMap(state.map);
@@ -435,22 +449,36 @@ function removeMarker(marker) {
 /* ============================================================
    RENDER
    ============================================================ */
+const TIER_BADGE = { 'free': 'Free', 'low-cost': 'Pay', 'unconfirmed': 'Price unknown', 'private': 'Private' };
+const TIER_LABEL = { 'free': 'Free public', 'low-cost': 'Public, pay to play', 'unconfirmed': 'Public, price not confirmed', 'private': 'Private / members' };
+
 function visibleCourts() {
   return COURTS.filter(c => {
     if (state.filters.sport !== "all" && !c.sports.includes(state.filters.sport)) return false;
     if (state.filters.tier !== "all" && c.tier !== state.filters.tier) return false;
+    if (state.filters.lights !== "all" && c.lights !== "yes" && c.lights !== "some") return false;
     if (state.filters.status !== "all" && scoreAvailability(c).status !== state.filters.status) return false;
     return true;
   });
 }
 
+// What the list and the counts cover: the matches inside the map view (all of them until the map is up).
+function courtsInView() {
+  const bounds = state.map && state.map.getBounds();
+  return bounds ? visibleCourts().filter(c => bounds.contains({ lat: c.lat, lng: c.lng })) : visibleCourts();
+}
+
 function renderList() {
   const list = document.getElementById('court-list');
-  const visible = visibleCourts();
+  const visible = courtsInView();
+  const matching = visibleCourts().length;
+  const focusedId = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  document.getElementById('list-count').textContent = visible.length === matching
+    ? `${matching} sites` : `${visible.length} of ${matching} sites · move the map for more`;
 
   if (visible.length === 0) {
     list.innerHTML = `<div style="padding:32px 24px;text-align:center;color:var(--ink-mute);font-size:13px;">
-      No courts match these filters.<br><span style="font-size:11px;">Try widening your search.</span>
+      ${matching ? 'No matching courts in this map view.' : 'No courts match these filters.'}<br><span style="font-size:11px;">${matching ? 'Zoom out or move the map.' : 'Try widening your search.'}</span>
     </div>`;
     return;
   }
@@ -458,7 +486,6 @@ function renderList() {
   list.innerHTML = visible.map(c => {
     const score = scoreAvailability(c);
     const tierClass = `tier-${c.tier.replace('-', '')}`;
-    const tierLabel = { "free": "Free", "low-cost": "Low-cost", "private": "Private" }[c.tier];
     const liveBadge = score.source === 'live'
       ? `<span class="live-badge"><span class="live-dot"></span>Live</span>`
       : '';
@@ -473,9 +500,9 @@ function renderList() {
             <div class="court-meta">
               <span>${esc(c.neighborhood)}</span>
               <span class="court-meta-dot"></span>
-              <span class="tier-badge ${tierClass}">${tierLabel}</span>
+              <span class="tier-badge ${tierClass}">${TIER_BADGE[c.tier]}</span>
               <span class="court-meta-dot"></span>
-              <span>${esc(c.court_count)} courts</span>
+              <span>${c.court_count == null ? 'Courts: ?' : `${esc(c.court_count)} court${c.court_count === 1 ? '' : 's'}`}${c.lights === 'yes' || c.lights === 'some' ? ' · lights' : ''}</span>
               ${liveBadge}${gameBadge}
             </div>
           </div>
@@ -491,11 +518,12 @@ function renderList() {
   list.querySelectorAll('.court-item').forEach(el => {
     el.addEventListener('click', () => selectCourt(el.dataset.id, { fly: true }));
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCourt(el.dataset.id, { fly: true }); } });
+    if (el.dataset.id === focusedId) el.focus({ preventScroll: true });
   });
 }
 
 function renderStats() {
-  const visible = visibleCourts();
+  const visible = courtsInView();
   const counts = { open: 0, toss: 0, full: 0 };
   visible.forEach(c => counts[scoreAvailability(c).status]++);
   document.getElementById('stat-open').textContent = counts.open;
@@ -576,45 +604,44 @@ function selectCourt(id, opts = {}) {
     if (state.map.getZoom() < 12) state.map.setZoom(13);
   }
 
-  const tierLabel = { "free": "Free public", "low-cost": "Low-cost public (< $20/hr)", "private": "Private / members" }[court.tier];
-
-  document.getElementById('detail-eyebrow').textContent = `${court.neighborhood} • ${tierLabel}`;
+  document.getElementById('detail-eyebrow').textContent = `${court.neighborhood} • ${TIER_LABEL[court.tier]}`;
   document.getElementById('detail-name').textContent = court.name;
 
   const reportCount = (court.live_reports || []).length;
   const demand = String(court.demand_tier || '');
+  const small = (text) => text ? `<small class="detail-src">${text}</small>` : '';
+  const row = (key, value) => value ? `
+      <div class="detail-row">
+        <span class="detail-key">${key}</span>
+        <span class="detail-val">${value}</span>
+      </div>` : '';
+  const priceLink = court.fee_url
+    ? `<a href="${esc(court.fee_url)}" target="_blank" rel="noopener">Official page ↗</a>${court.checked ? ` · checked ${esc(court.checked)}` : ''}` : '';
+  const lights = { yes: 'Yes', no: 'No', some: 'Some courts' }[court.lights] || 'Not confirmed';
 
   document.getElementById('detail-body').innerHTML = `
     ${statusBlock(court)}
 
     <div class="detail-rows">
-      <div class="detail-row">
-        <span class="detail-key">Courts</span>
-        <span class="detail-val">${esc(court.court_count)}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-key">Access</span>
-        <span class="detail-val">${tierLabel}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-key">Demand tier</span>
-        <span class="detail-val">${esc(demand.charAt(0).toUpperCase() + demand.slice(1))}</span>
-      </div>
+      ${row('Price', esc(court.fee || TIER_LABEL[court.tier]) + small(priceLink))}
+      ${row('Courts', esc(court.court_count ?? 'Not known') + small(esc(court.count_note)))}
+      ${court.tier !== 'private' ? row('Lights', lights + small({ city: 'per the city', osm: 'per OpenStreetMap' }[court.lights_source])) : ''}
+      ${row('Address', esc(court.address))}
+      ${row('Demand tier', esc(demand.charAt(0).toUpperCase() + demand.slice(1)))}
       <div class="detail-row">
         <span class="detail-key">Recent reports</span>
         <span class="detail-val">${reportCount > 0 ? reportCount + ' in the last 90 min' : 'None yet'}</span>
       </div>
-      <div class="detail-row">
-        <span class="detail-key">Notes</span>
-        <span class="detail-val">${esc(court.notes)}</span>
-      </div>
+      ${row('Notes', esc(court.notes))}
     </div>
 
     <div class="detail-sports">
       ${court.sports.map(s => `<span class="sport-tag ${esc(s)}">${sportEmoji(s)} ${esc(s.charAt(0).toUpperCase() + s.slice(1))}</span>`).join('')}
     </div>
 
-    ${court.tier !== 'private' ? `
+    ${court.tier === 'private' ? '' : live() && !court.shared ? `
+    <div class="report-section"><div class="report-label">Live reports and pickups are not open for this court yet.</div></div>
+    ` : `
     <div class="report-section">
       <div class="report-label">You're on the ground — what do you see?</div>
       <div class="report-buttons">
@@ -643,7 +670,7 @@ function selectCourt(id, opts = {}) {
       <div id="pickups-actions"></div>
       <div class="report-feedback" id="pickup-feedback"></div>
     </div>
-    ` : ''}
+    `}
 
     <a class="directions-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(court.lat + ',' + court.lng)}" target="_blank" rel="noopener">
       Open directions in Google Maps →
@@ -1572,10 +1599,7 @@ function rtLive() { return state.rt.status === 'SUBSCRIBED'; }
 async function refreshCourts() {
   if (!live()) return;
   try {
-    const rows = await BE.fetchCourts();
-    const byId = {};
-    rows.forEach(r => { byId[r.id] = normaliseCourt(r); });
-    COURTS = COURTS.map(c => byId[c.id] || c);
+    COURTS = withSignals(COURTS, await BE.fetchCourts());
     renderAll();
   } catch (e) { console.warn('Refresh failed', e); }
 }

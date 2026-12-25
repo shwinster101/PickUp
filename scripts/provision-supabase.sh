@@ -457,7 +457,7 @@ if [ "$MODE" = dry-run ]; then
       note "would PUT  /v1/projects/$r/database/migrations  {\"query\": @$f, \"name\": \"$b\"}"
     fi
   done
-  note "would POST /v1/projects/$r/database/query  {\"query\": @$ROOT/supabase/seed.sql} when select count(*) from public.courts < $SEED_ROWS"
+  note "would POST /v1/projects/$r/database/query  {\"query\": @$ROOT/supabase/seed.sql} when select count(*) from public.courts where is_active < $SEED_ROWS"
   step 7 'anon key';                note "GET /v1/projects/$r/api-keys?reveal=true → the ${KEY_KIND} key only; nothing else is printed or stored"
   step 8 'verify from outside';     note "GET ${SUPABASE_PROJECT_URL:-https://$r.supabase.co}/rest/v1/courts_live?select=id&limit=1 (apikey) → 200, 1 row; count(*) → $SEED_ROWS"
   step 9 'config';                  note "would write $CONFIG_OUT keeping GOOGLE_MAP_ID '$(config_value GOOGLE_MAP_ID "$CONFIG_OUT")' and METRO '$(config_value METRO "$CONFIG_OUT")'"
@@ -540,10 +540,10 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   note "apply  $b · recorded"
   applied=$((applied + 1))
 done
-count=$(sql 'select count(*) from public.courts' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
+count=$(sql 'select count(*) from public.courts where is_active' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
 if [ "$count" -lt "$SEED_ROWS" ] || [ "${SUPABASE_RESEED:-}" = 1 ]; then
   must POST "/v1/projects/$REF/database/query" "$(json_body "query=@$ROOT/supabase/seed.sql")"
-  count=$(sql 'select count(*) from public.courts' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
+  count=$(sql 'select count(*) from public.courts where is_active' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
   note "seed   courts: $count rows"
 else
   note "seed   skipped · courts already holds $count rows (SUPABASE_RESEED=1 to upsert again)"
@@ -565,9 +565,9 @@ if rest '/rest/v1/courts_live?select=id&limit=1' "$ANON"; then
 else
   die "GET $PROJECT_URL/rest/v1/courts_live answered HTTP $HTTP_STATUS: $(printf '%s' "$HTTP_BODY" | head -c 400)"
 fi
-count=$(sql 'select count(*) from public.courts' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
-[ "$count" = "$SEED_ROWS" ] || die "select count(*) from public.courts = $count, expected $SEED_ROWS"
-note "SQL: public.courts holds $count rows"
+count=$(sql 'select count(*) from public.courts where is_active' | py 'int(d[0]["count"]) if isinstance(d, list) and d else -1')
+[ "$count" = "$SEED_ROWS" ] || die "select count(*) from public.courts where is_active = $count, expected $SEED_ROWS"
+note "SQL: public.courts holds $count active rows"
 
 step 9 'config.js'
 write_config "$PROJECT_URL" "$ANON"

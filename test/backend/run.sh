@@ -52,6 +52,8 @@ if ! diff -q "$WORK/seed.sql" "$ROOT/supabase/seed.sql" >/dev/null 2>&1; then
   echo "FAIL: supabase/seed.sql is out of date; run: node scripts/export-courts-seed.mjs > supabase/seed.sql" >&2
   exit 1
 fi
+# A site that is no longer in the catalogue, as the live database has: the seed must switch it off.
+"${PSQL[@]}" -d opencourt_test -c "insert into public.courts (id, name, lat, lng, sports, tier, court_count) values ('retired-court', 'Retired', 34, -118, array['tennis']::public.sport[], 'free', 1)"
 "${PSQL[@]}" -d opencourt_test -f "$ROOT/supabase/seed.sql"
 
 # KEEP=1 (used by test/e2e/local-stack.sh): stop here and leave the seeded cluster running as the

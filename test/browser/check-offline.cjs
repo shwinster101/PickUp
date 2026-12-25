@@ -8,6 +8,8 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   page.on('pageerror', e => logs.push(`[pageerror] ${String(e).slice(0, 300)}`));
   page.on('requestfailed', r => logs.push(`[requestfailed] ${r.url().slice(0, 120)} ${r.failure() && r.failure().errorText}`));
   page.on('response', r => { if (r.url().includes('maps.googleapis.com')) logs.push(`[maps response] ${r.status()} ${r.url().slice(0, 100)}`); });
+  // A slow app.js must not lose the map: Google's script has to wait for initMap (v1.4.0; was a blank map on some loads).
+  await page.route('**/assets/js/app.js', async r => { await new Promise(ok => setTimeout(ok, 3000)); await r.continue(); });
   await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load', timeout: 60000 });
   await page.waitForTimeout(12000);
   const result = await page.evaluate(() => ({
@@ -28,4 +30,5 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   console.log('--- console/log lines (' + logs.length + ')');
   logs.forEach(l => console.log(l));
   await browser.close();
+  if (!(result.pins > 0 && result.pins === result.courts && result.listRows > 0)) { console.error('FAILED: every court needs a pin'); process.exit(1); }
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

@@ -5,7 +5,8 @@
 -- Anonymous visitor (no session): can read, cannot write.
 begin;
 select test.anon();
-select test.check((select count(*) from public.courts_live) = 20, 'anon reads 20 courts from courts_live');
+select test.check((select count(*) from public.courts_live) > 250, 'anon reads the whole catalogue from courts_live');
+select test.check(not exists (select 1 from public.courts_live where id = 'retired-court'), 'the seed switches off a site that left the catalogue');
 select test.check((select bool_and(live_reports = '[]'::jsonb and last_reported_availability is null and open_pickup_count = 0) from public.courts_live),
   'fresh view has empty live_reports, null last report, no pickups');
 select test.check((select jsonb_typeof(sports) from public.courts_live where id = 'memorial-park-sm') = 'array', 'sports is a JSON array');

@@ -26,13 +26,13 @@ The long-term vision is a multi-city platform. **OpenCourt LA** is v1.
 
 ## Features (Phase 1, shipped)
 
-- **20 curated court sites** across LA County (Santa Monica, Westside, Hollywood, Mid-City, Valley, South Bay, Antelope Valley)
+- **303 tennis sites** across LA County, each with price and official link, lights, court count, address and the source of each fact
 - **Google Maps with auto-fit bounds** — the first frame shows the full LA footprint, including the northernmost Antelope Valley site
-- **Three-tier access model:** Free / Low-cost public (< $20/hr) / Private-members
+- **Access:** Free / Pay / Price unknown / Private. A price no official page confirms is never shown as free
 - **Heuristic availability scoring** — 🟢 Likely Open / 🟡 Toss-Up / 🔴 Likely Full, computed from court count, demand tier, time of day, day of week
 - **Crowdsourced live reports** — three-button interface (Open / Mixed / Full); shared through Supabase when configured, on the device otherwise, and the page says which
 - **Seasonal Grand Slam theming** — palette automatically retunes for the next major (Roland-Garros clay, Wimbledon purple, US Open blue, Australian Open teal)
-- **Filters** — sport, access tier, likely status
+- **Filters** — sport, access, lights, likely status; the list follows the map
 - **No build step** — plain HTML/CSS/JS deployable to GitHub Pages
 
 ---
@@ -53,11 +53,12 @@ opencourt-la/
 │   └── img/                     # favicon, the PickUp wordmark and icon
 ├── CLAUDE.md                    # Agent brief: rulings, release record, invariants, the gate
 ├── AGENTS.md                    # Thin pointer to CLAUDE.md
-├── supabase/                    # The backend: migrations/0001–0005 (SQL), seed.sql, README (provisioning)
+├── supabase/                    # The backend: migrations/0001–0006 (SQL), seed.sql, README (provisioning)
 ├── scripts/check.sh             # The gate: data parses, scripts parse, no secret-shaped strings, seed current (--backend adds the SQL leg)
 ├── scripts/provision-supabase.sh   # One command: project → auth → pg_cron → migrations + seed → anon key → config.js
+├── scripts/refresh-courts.mjs   # Rebuilds courts.json from open data + scripts/court-facts.json, prints what changed
 ├── scripts/export-courts-seed.mjs  # courts.json → supabase/seed.sql
-├── test/backend/                # run.sh + shim.sql + t_*.sql: the SQL leg on a throwaway PostgreSQL (182 assertions)
+├── test/backend/                # run.sh + shim.sql + t_*.sql: the SQL leg on a throwaway PostgreSQL (183 assertions)
 ├── test/browser/                # Playwright checks of the page, offline and against a fake supabase-js
 ├── test/e2e/                    # A local stand-in for Supabase (mini PostgREST + GoTrue) and the two-browser proof
 ├── test/provision/              # A mock of the Supabase Management API and the provisioner's tests
@@ -104,7 +105,7 @@ You'll see a yellow banner prompting you to add your Google Maps API key. See `d
   dependency is the pinned `supabase-js` UMD script
 - **Map:** Google Maps JavaScript API; pins drawn by the page (OverlayView), Advanced Markers when a Map ID is configured
 - **Fonts:** Fraunces (display), Inter Tight (UI), JetBrains Mono (data)
-- **Data:** `assets/data/courts.json` is the seed; the shared backend is Supabase Postgres defined
+- **Data:** `assets/data/courts.json` holds the court facts (LA County, City of LA, © OpenStreetMap contributors); the shared backend is Supabase Postgres defined
   entirely by `supabase/migrations/` (PostgREST + RPC + row-level security, no server code). Without
   a configured backend the page runs on the JSON and keeps reports on the device, and says so.
 - **Hosting:** GitHub Pages
@@ -112,7 +113,7 @@ You'll see a yellow banner prompting you to add your Google Maps API key. See `d
 
 ## The shared backend
 
-`supabase/` holds five SQL migrations and a seed: courts and crowd reports (M1), profiles, pickups,
+`supabase/` holds six SQL migrations and a seed: courts and crowd reports (M1), profiles, pickups,
 invitations and the inbox (M2), friends, results and MVP (M3), the `pg_cron` schedules, and the realtime
 publication (M4). Every rule lives in SQL under `auth.uid()`; clients never write a table directly.
 `test/backend/run.sh` proves it on a throwaway PostgreSQL (the ported 2021 flows plus a cross-user

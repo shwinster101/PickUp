@@ -15,7 +15,7 @@
 ## Phase 1.5 — Polish before going wider (next 2 weeks)
 
 - [ ] Add Google Maps API key with referrer restrictions  ← **blocker, still open as of Sept 2026**
-- [ ] Verify all 20 court coordinates against Google Maps ground truth
+- [x] Rebuild all court positions from County and OpenStreetMap data (v1.4.0; not visited in person)
 - [ ] Dogfood with roommate for a full week of weekday-evening play
 - [ ] Capture screenshots of all four seasonal themes for the README
 
@@ -27,7 +27,7 @@ Five high-leverage moves in order:
 2. **Add `live_reports` table with a write endpoint** — Supabase REST + RLS policies. The localStorage code in `app.js` becomes a `fetch()` call.
 3. **Compute `last_reported_availability` server-side** — Postgres view with recency-weighted aggregation, decaying to null after 2 hours.
 4. **Rate-limit writes** — Supabase RLS policy: one report per court per device fingerprint per 15 minutes.
-5. **Expand court coverage to ~50 sites** — add Pasadena, South Bay, East LA, Long Beach.
+5. ~~Expand court coverage to ~50 sites~~ — done in v1.4.0: 303 sites. Next: confirm the 187 unknown prices.
 
 Explicit non-goals for Phase 2:
 - No user accounts (anonymous reports with device fingerprinting)
