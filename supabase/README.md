@@ -1,6 +1,6 @@
 # The shared backend (Supabase Postgres)
 
-This folder is the whole backend: seven SQL migrations and a seed. There is no server code to
+This folder is the whole backend: eight SQL migrations and a seed. There is no server code to
 deploy. The frontend talks to the database through PostgREST and the RPC functions the
 migrations create; every rule lives in SQL under `auth.uid()` and row-level security
 (`docs/MIGRATION.md` §3–5). The same files run against a plain PostgreSQL in
@@ -15,6 +15,7 @@ migrations create; every rule lives in SQL under `auth.uid()` and row-level secu
 | `migrations/0005_realtime.sql` | M4 | adds `pickups`, `pickup_attendees` and `notifications` to the `supabase_realtime` publication where it exists (reports stay polled: author-only RLS) |
 | `migrations/0006_unconfirmed_tier.sql` | — | the `unconfirmed` access tier: a public court whose price no official page confirms |
 | `migrations/0007_court_history.sql` | — | the walk-on record: `court_history`, read through `courts_live.history` |
+| `migrations/0008_court_check.sql` | — | "Did you get a court?": `pickups.court_status`, `answer_court()`, `my_pickups.ask_court` |
 | `seed.sql` | — | every court in the catalogue (a site that left it is switched off, not deleted), generated from `assets/data/courts.json` by `scripts/export-courts-seed.mjs` |
 
 ## One command
@@ -27,7 +28,7 @@ is reused, migrations the project's history already records are skipped, the see
 export SUPABASE_ACCESS_TOKEN=…          # Dashboard → Account → Access Tokens; environment only, never a file
 scripts/provision-supabase.sh --dry-run # the plan and the exact calls; reads only
 scripts/provision-supabase.sh           # org → project → wait → auth → pg_cron → migrations + seed → anon key → verify → config.js
-scripts/provision-supabase.sh --check   # project healthy · config.js holds the project's key · courts_live = 20 · anonymous sign-ins on
+scripts/provision-supabase.sh --check   # project healthy · config.js holds the project's key · courts_live = every court · anonymous sign-ins on
 ```
 
 - **Printed once, kept nowhere:** the generated database password (store it). **Never printed or

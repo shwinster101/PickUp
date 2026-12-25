@@ -1,6 +1,6 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.5.0
+   v1.6.0
    ============================================================
    This file is responsible for:
    - Loading courts: facts from courts.json, live signals from the backend when configured
@@ -997,7 +997,7 @@ async function refreshInbox() {
   if (!btn || !live()) return;
   try {
     const session = await BE.getSession();
-    if (!session) { btn.classList.add('hidden'); refreshHeader(); return; }
+    if (!session) { btn.classList.add('hidden'); refreshHeader(); refreshCourtAsk(); return; }
     state.inbox = await BE.notifications(20);
     btn.classList.remove('hidden');
     const count = document.getElementById('inbox-count');
@@ -1009,6 +1009,7 @@ async function refreshInbox() {
     if (!state.me) state.me = await BE.myProfile();
     refreshHeader();
     refreshFriendBadge();
+    refreshCourtAsk();
   } catch (e) {
     console.warn('Inbox unavailable', e);
   }
@@ -1155,6 +1156,65 @@ function refreshCourtPanel() {
   const court = COURTS.find(c => c.id === state.selectedId);
   if (court && document.getElementById('pickups-list')) renderPickups(court);
   renderList(); renderMarkers();
+  refreshCourtAsk();
+}
+
+/* ============================================================
+   DID YOU GET A COURT? (0008)
+   Asked once per pickup, of everyone who played. The first answer
+   settles it and joins the walk-on record at the hour of the game.
+   ============================================================ */
+const ASK_SKIP_KEY = 'opencourt-la-ask-skip-v1';
+// shortcut: "Didn't go" is remembered on this device only; keep it on the roster row if players use two devices.
+function skippedAsks() {
+  try { return JSON.parse(localStorage.getItem(ASK_SKIP_KEY)) || []; } catch (e) { return []; }
+}
+
+async function refreshCourtAsk() {
+  const box = document.getElementById('court-ask');
+  let p = null;
+  if (live() && state.me) {
+    try {
+      const skipped = skippedAsks();
+      p = (await BE.myPickups()).filter(r => r.ask_court && !skipped.includes(r.id)).pop();
+    } catch (e) { console.warn('Could not check for finished pickups', e); return; }
+  }
+  const id = p ? p.id : '';
+  if (id === (box.dataset.pickup || '')) return;   // same question: keep the player's focus
+  box.dataset.pickup = id;
+  box.classList.toggle('hidden', !p);
+  box.innerHTML = p ? `
+    <strong>Did you get a court?</strong>
+    <div class="pickup-meta">${esc(p.court_name)} · ${esc(fmtWhen(p.starts_at))}</div>
+    <div class="pickup-btns">
+      <button type="button" class="pk-btn" data-answer="open">Right away</button>
+      <button type="button" class="pk-btn" data-answer="toss">Waited</button>
+      <button type="button" class="pk-btn" data-answer="full">No court</button>
+      <button type="button" class="pk-btn ghost" data-answer="skip">Didn’t go</button>
+    </div>
+    <div class="report-feedback" id="court-ask-feedback" role="status"></div>` : '';
+}
+
+async function answerCourtAsk(e) {
+  const btn = e.target.closest('[data-answer]');
+  if (!btn) return;
+  const box = e.currentTarget, answer = btn.dataset.answer;
+  if (answer === 'skip') {
+    try { localStorage.setItem(ASK_SKIP_KEY, JSON.stringify([...skippedAsks(), box.dataset.pickup].slice(-50))); }
+    catch (err) { console.warn('Could not remember the skip', err); }
+    return refreshCourtAsk();
+  }
+  const btns = box.querySelectorAll('button');
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    await BE.answerCourt(box.dataset.pickup, answer);
+    flash('court-ask-feedback', 'Thanks. That helps the next player.');
+    refreshCourts();
+    setTimeout(refreshCourtAsk, 2500);
+  } catch (err) {
+    flash('court-ask-feedback', err.message || 'That did not work.', true);
+    btns.forEach(b => { b.disabled = false; });
+  }
 }
 
 async function copyShareLink(p) {
@@ -1808,6 +1868,7 @@ async function openSharedPickup() {
    ============================================================ */
 function wireEvents() {
   document.getElementById('detail-close').addEventListener('click', closeDetail);
+  document.getElementById('court-ask').addEventListener('click', answerCourtAsk);
   document.getElementById('walk-on-now').addEventListener('click', (e) => walkOnNow(e.currentTarget));
   // Phones: tier and status filters fold behind one toggle (v1.3.4); desktop shows them always via CSS.
   const more = document.getElementById('filters-more');

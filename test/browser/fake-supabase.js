@@ -33,7 +33,7 @@ window.OPENCOURT_CONFIG = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_A
     { id: 'p-live', court_id: 'memorial-park-sm', court_name: 'Memorial Park', sport: 'tennis', starts_at: new Date(Date.now() - 1800e3).toISOString(), ends_at: null,
       capacity: 4, note: null, status: 'in_progress', share_token: 'livelivelivelive', organiser_id: me, winning_team_no: null, mvp_id: null, my_status: 'owner', my_team_no: null, joined_count: 2 },
     { id: 'p-done', court_id: 'griffith-park-riverside', court_name: 'Griffith Park Riverside', sport: 'pickleball', starts_at: new Date(Date.now() - 86400e3).toISOString(), ends_at: new Date(Date.now() - 82800e3).toISOString(),
-      capacity: 4, note: null, status: 'closed', share_token: 'donedonedonedone', organiser_id: B, winning_team_no: 1, mvp_id: null, my_status: 'joined', my_team_no: 1, joined_count: 3 }
+      capacity: 4, note: null, status: 'closed', ask_court: true, share_token: 'donedonedonedone', organiser_id: B, winning_team_no: 1, mvp_id: null, my_status: 'joined', my_team_no: 1, joined_count: 3 }
   ];
   const rosters = {
     'p-1': [{ player_id: B, status: 'owner', team_no: null }],
@@ -108,6 +108,7 @@ window.OPENCOURT_CONFIG = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_A
     if (name === 'join_pickup') { if (args.p_pickup_id === 'p-1') { pickups[0].joined_count++; pickups[0].spots_left--; mine.push(Object.assign({}, pickups[0], { my_status: 'joined', organiser_id: B })); rosters['p-1'].push({ player_id: me, status: 'joined', team_no: null }); return { data: { status: 'joined' }, error: null }; } return err('pickup_full'); }
     if (name === 'leave_pickup') { mine = mine.filter(m => m.id !== args.p_pickup_id); return { data: null, error: null }; }
     if (name === 'cancel_pickup') { const m = mine.find(x => x.id === args.p_pickup_id); if (m) m.status = 'cancelled'; return { data: { status: 'cancelled' }, error: null }; }
+    if (name === 'answer_court') { mine.find(x => x.id === args.p_pickup_id).ask_court = false; return { data: null, error: null }; }
     if (name === 'respond_to_invitation') { notes = notes.filter(n => n.pickup_id !== args.p_pickup_id); if (args.p_accept) mine.push(Object.assign({}, pickups[0], { my_status: 'joined', organiser_id: B })); return { data: null, error: null }; }
     if (name === 'mark_notifications_read') { notes.forEach(n => { if (args.p_ids.includes(n.id)) n.read_at = 'x'; }); return { data: 1, error: null }; }
     if (name === 'pickup_by_token') return { data: args.p_token === 'abcdef0123456789' ? [pickups[0]] : [], error: null };
@@ -164,7 +165,7 @@ window.OPENCOURT_CONFIG = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_A
       const r = rosters[m.id] || [];
       args.p_team1.forEach(id => { const x = r.find(y => y.player_id === id); if (x) x.team_no = 1; });
       args.p_team2.forEach(id => { const x = r.find(y => y.player_id === id); if (x) x.team_no = 2; });
-      m.status = 'closed'; m.winning_team_no = args.p_winning_team; m.ends_at = new Date().toISOString();
+      m.status = 'closed'; m.ask_court = true; m.winning_team_no = args.p_winning_team; m.ends_at = new Date().toISOString();
       return { data: Object.assign({}, m), error: null };
     }
     if (name === 'vote_mvp') {

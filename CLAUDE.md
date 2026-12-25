@@ -1,5 +1,12 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.6.0 — "DID YOU GET A COURT?"** Owner (2026-12-25): "Build the "Did you get a court?" prompt after every pickup". A card asks every
+player of a finished pickup: Right away / Waited / No court / Didn't go. The first answer settles it: one game is one report, stamped
+with the hour of the game, straight into the walk-on record. A game cancelled after its start is asked about too, or the record
+would miss most "no court" evenings. `0008_court_check.sql` holds the rules; no new schedule, no push. **Fixed on phones:** the
+signed-in header and the four counters after dark. **Unchanged:** the record's own rules (3 reports, 2 players), results, MVP.
+**Open:** the live database needs `0006`–`0008` and the seed. Note: `working/2026-12-25-did-you-get-a-court.md`.
+
 **v1.5.1 — FEWER WORDS.** Owner (2026-12-24): "Merge to main then plan a word count cut and verification. Before committing Act as a
 newbie and as a club level player to validate". v1.5.0 went to `main`. The first screen is 79 words, was 135; the average court
 panel 47, was 78: said-twice, empty and jargon words went; amounts, links, sources and "not confirmed" stayed, checked across all
@@ -297,7 +304,7 @@ solution.
 sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current, catalogue and availability rules
 node scripts/refresh-courts.mjs  # rebuild the catalogue and print what changed; then re-export supabase/seed.sql
 sh scripts/check.sh --backend    # + migrations, RLS matrix, the ported 2021 flows and the realtime publication
-                                 #   on a throwaway PostgreSQL (188 assertions)
+                                 #   on a throwaway PostgreSQL (204 assertions)
 python3 -m http.server 8000      # the only local origin the Maps key allows; then, with Playwright on NODE_PATH:
 PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, the walk-on pick, no errors
 PORT=8000 node test/browser/check-backend.cjs test/browser/fake-supabase.js /tmp/backend.png  # every screen, errors []

@@ -66,6 +66,17 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
   // the channel followed the session: the first one closed, the new one carries attendees + my inbox filter
   out.afterJoin.channels = await channels(page);
   out.afterJoin.source = await dataSource(page);
+  // "Did you get a court?" (0008): asked about yesterday's game; the answer goes out once and the question leaves
+  const ask = () => page.evaluate(() => { const b = document.getElementById('court-ask'); return { shown: !b.classList.contains('hidden'), text: b.innerText.replace(/\s+/g, ' ').trim() }; });
+  await page.waitForTimeout(400);
+  out.courtAsk = { asked: await ask() };
+  await page.click('#court-ask [data-answer="full"]');
+  await page.waitForTimeout(400);
+  out.courtAsk.thanks = (await ask()).text;
+  await page.waitForTimeout(2800);
+  out.courtAsk.after = await ask();
+  out.courtAsk.calls = await calls(page, /^rpc:answer_court:.*p-done.*full/);
+  if (!/Did you get a court\? Griffith Park Riverside/.test(out.courtAsk.asked.text) || !/Thanks/.test(out.courtAsk.thanks) || out.courtAsk.after.shown || out.courtAsk.calls !== 1) errors.push('the court question: ' + JSON.stringify(out.courtAsk));
   // start a pickup
   await page.click('#pickup-new');
   await page.waitForTimeout(300);
@@ -140,6 +151,14 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
   await page.click('#result-form button[type=submit]');
   await page.waitForTimeout(700);
   out.afterResult = Object.assign(await sheet(), await page.evaluate(() => { const r = document.querySelector('.mine-row[data-pickup="p-live"]'); return { chip: r && r.querySelector('.st-chip').textContent, rowClass: r && r.className, action: r && r.querySelector('.pickup-btns').textContent.trim() }; }));
+  // the saved result asks about that game at once; "Didn't go" sends nothing and is remembered
+  out.courtAskSkip = { asked: await ask() };
+  await page.evaluate(() => document.querySelector('#court-ask [data-answer="skip"]').click());
+  await page.waitForTimeout(300);
+  await page.evaluate(() => refreshCourtAsk());
+  out.courtAskSkip.after = await ask();
+  out.courtAskSkip.calls = await calls(page, /^rpc:answer_court/);
+  if (!/Memorial Park/.test(out.courtAskSkip.asked.text) || out.courtAskSkip.after.shown || out.courtAskSkip.calls !== 1) errors.push('the court question, skipped: ' + JSON.stringify(out.courtAskSkip));
   // Vote MVP on the closed pickup I played
   await page.click('.mine-row[data-pickup="p-done"] [data-act="vote"]');
   await page.waitForTimeout(500);

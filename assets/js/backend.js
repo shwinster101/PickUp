@@ -254,6 +254,7 @@
   const leavePickup = (id) => rpc('leave_pickup', { p_pickup_id: id });
   const cancelPickup = (id) => rpc('cancel_pickup', { p_pickup_id: id }).then(one);
   const respondToInvitation = (id, accept) => rpc('respond_to_invitation', { p_pickup_id: id, p_accept: !!accept });
+  const answerCourt = (id, status) => rpc('answer_court', { p_pickup_id: id, p_status: status });
   const pickupByToken = (token) => rpc('pickup_by_token', { p_token: token }).then(one);
   const roster = (id) => rpc('pickup_roster', { p_pickup_id: id });
 
@@ -342,7 +343,7 @@
     isAnonymous, userEmail, pendingEmail, onAuthChange, subscribe,
     fetchCourts, submitReport,
     myProfile, upsertProfile,
-    listPickups, myPickups, createPickup, joinPickup, leavePickup, cancelPickup, respondToInvitation, pickupByToken, roster,
+    listPickups, myPickups, createPickup, joinPickup, leavePickup, cancelPickup, respondToInvitation, answerCourt, pickupByToken, roster,
     notifications, markRead,
     searchPlayers, friendStatus, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, cancelFriendRequest, removeFriend,
     myFriends, incomingFriendRequests, myFriendEdges,

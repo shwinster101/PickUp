@@ -287,6 +287,7 @@ IDs continue the SRS numbering (`REQUIREMENTS.md` owns FR-01–53, DR-01–07, N
 | FR-93 | Past pickups show W/L, scores and the MVP on the profile. | M | 3 | ⬜ |
 | FR-94 | Attendees can confirm or dispute the recorded result within a window before it counts toward standing (2021 drew the confirmation screen; the backend had no such state). | S | 3 | ⬜ |
 | FR-95 | The result model is per-set scores for racquet sports; a points-based result is added by migration before basketball pickups can be closed. | M | 3 | ⬜ |
+| FR-96 | After a pickup, each player who was in it is asked once "Did you get a court?"; the first answer is one court report at the hour of the game. Games cancelled after their start count. | M | 3 | ✅ |
 
 ### 7.5 Notifications
 
