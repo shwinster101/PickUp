@@ -292,6 +292,8 @@ header {
 .filters { padding: 16px 24px; border-bottom: 1px solid var(--border); }
 .filter-group { margin-bottom: 14px; }
 .filter-group:last-child { margin-bottom: 0; }
+.filter-pair { display: flex; flex-wrap: wrap; column-gap: 16px; margin-bottom: 14px; }
+.filter-pair .filter-group { margin-bottom: 0; }
 
 .filters-more {
   display: none; margin-top: 2px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px;
@@ -971,6 +973,7 @@ header {
   .sidebar-subtitle { display: none; }
   .filters { padding: 10px 16px; }
   .filter-group { margin-bottom: 8px; }
+  .filter-pair { display: grid; row-gap: 8px; margin-bottom: 8px; }
   .filter-label { display: none; }
   .filters-more { display: inline-block; }
   .filters-rest { display: none; }

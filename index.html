@@ -54,7 +54,7 @@
       <button class="inbox-btn hidden" id="inbox-btn" type="button" aria-label="Notifications">
         <span aria-hidden="true">🔔</span><span class="inbox-count hidden" id="inbox-count">0</span>
       </button>
-      <span class="version">v1.4.0</span>
+      <span class="version">v1.4.1</span>
     </div>
     <div class="inbox" id="inbox" aria-live="polite"></div>
   </header>
@@ -104,12 +104,23 @@
         </div>
       </div>
 
+      <div class="filter-pair">
+      <div class="filter-group">
+        <div class="filter-label">Getting a court</div>
+        <div class="chip-row" id="play-chips">
+          <button class="chip active" data-filter="play" data-value="all">All</button>
+          <button class="chip" data-filter="play" data-value="walk-on">Walk-on</button>
+          <button class="chip" data-filter="play" data-value="reserve">Reserve</button>
+        </div>
+      </div>
+
       <div class="filter-group">
         <div class="filter-label">Lights</div>
         <div class="chip-row" id="lights-chips">
           <button class="chip active" data-filter="lights" data-value="all">All</button>
           <button class="chip" data-filter="lights" data-value="yes">Lighted</button>
         </div>
+      </div>
       </div>
 
       <div class="filter-group">

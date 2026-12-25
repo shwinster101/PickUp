@@ -98,7 +98,7 @@ export function buildCourts({ parks, pitches, cityList, facts }) {
     id: c.id, metro: 'LA', name: c.name, neighborhood: c.neighborhood, address: c.address || null, lat: c.lat, lng: c.lng,
     sports: c.sports || ['tennis'], tier: c.tier || null, court_count: c.court_count, count_note: c.count_note || null,
     lights: c.lights || null, lights_source: c.lights ? c.lights_source : null, fee: c.fee || null, fee_url: c.fee_url || null,
-    checked: c.checked || null, notes: c.notes || null, demand_tier: c.demand_tier || null, live_reports: [], last_reported_availability: null
+    checked: c.checked || null, play: c.play || null, notes: c.notes || null, demand_tier: c.demand_tier || null, live_reports: [], last_reported_availability: null
     });
   };
 
@@ -120,7 +120,7 @@ export function buildCourts({ parks, pitches, cityList, facts }) {
       sports: s.sports, tier: s.tier || a.tier, court_count: s.count || p.tennis || hit.length,
       count_note: s.count ? null : countNote(p.tennis, hit.length),
       lights: 'lights' in s ? s.lights : osmLights, lights_source: s.lights ? 'city' : 'osm',
-      fee, fee_url: s.link || a.link, checked: fee ? a.checked : null, notes: s.notes, demand_tier: s.demand, laCity: p.agency === 'Los Angeles, City of'
+      fee, fee_url: s.link || a.link, checked: fee ? a.checked : null, play: 'play' in s ? s.play : a.play, notes: s.notes, demand_tier: s.demand, laCity: p.agency === 'Los Angeles, City of'
     });
   });
   facts.extra.forEach(add);
@@ -135,7 +135,7 @@ export function buildCourts({ parks, pitches, cityList, facts }) {
   for (const c of courts) {
     if (!c.tier && (listed.has(c) || laCity.has(c.id))) {
       const kind = listed.get(c) || 'other';
-      Object.assign(c, { tier: kind === 'pay' ? 'low-cost' : 'free', fee: facts.la_city[kind].fee, fee_url: facts.la_city[kind].link, checked: facts.la_city.checked });
+      Object.assign(c, { tier: kind === 'pay' ? 'low-cost' : 'free', fee: facts.la_city[kind].fee, fee_url: facts.la_city[kind].link, checked: facts.la_city.checked, play: facts.la_city[kind].play });
     }
     c.tier = c.tier || 'unconfirmed';
   }

@@ -1,6 +1,6 @@
 # OpenCourt LA — Software Requirements Specification (SRS)
 
-**Version:** 1.4.0 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
+**Version:** 1.4.1 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
 
 This document consolidates every requirement stated across the CourtFinder project threads into one north star. Each requirement has an ID, a priority, a phase, and a status against the current build.
 
@@ -53,7 +53,7 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 
 | ID | Requirement | Pri | Phase | Status |
 |---|---|---|---|---|
-| FR-10 | Access model: Free / Pay / Price unknown (`unconfirmed`) / Private-members, each public site with its official link and lights | M | 1 | ✅ |
+| FR-10 | Access model: Free / Pay / Price unknown (`unconfirmed`) / Private-members, each public site with its official link, lights and whether you walk on or reserve | M | 1 | ✅ |
 | FR-11 | Filter by sport: tennis, pickleball, or all; multi-sport sites appear under both | M | 1 | ✅ |
 | FR-12 | Filter by access tier | M | 1 | ✅ |
 | FR-13 | Filter by likely status (open / toss-up / full) | S | 1 | ✅ |

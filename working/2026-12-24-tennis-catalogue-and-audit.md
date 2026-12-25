@@ -51,8 +51,8 @@ Read as: this repository; tennis only; the Google Maps interface already here st
 
 - A City of LA court that is not on the pay list is shown as free (14 sites). The City says every court that is not a
   reservation court is free open play. The panel says exactly that for those 14.
-- Santa Monica: the FAQ says five parks are free drop-in; the same page lists a $4 / $5 drop-in fee. Shown as free, with
-  the conflict in the text.
+- ~~Santa Monica: the FAQ says five parks are free drop-in; the same page lists a $4 / $5 drop-in fee.~~ Corrected in v1.4.1:
+  the page's opening line ties that fee to same-day drop-in at Reed and Ocean View only.
 - LA County parks: the fee table says $15 per court per hour for individuals and does not mention walk-on play. Shown as
   not confirmed. **One phone call would settle 30 sites.**
 - "Low-cost (< $20/hr)" now reads "Pay": South Pasadena charges $30.
@@ -65,6 +65,20 @@ Read as: this repository; tennis only; the Google Maps interface already here st
 - Seen on OpenStreetMap, public access not confirmed: Bluff Creek Fields, Oberrieder Park, Steve Soboroff Court Park and The
   Sports Park (Playa Vista), Hyssop Park (Santa Clarita), Oakridge Estate Park, Dignity Health Sports Park. Skyline Ranch
   Park (Santa Clarita) is on the city page but has no mapped position.
+
+## Walk on or reserve (v1.4.1)
+
+Owner, 2026-12-24: "There are some spots like Mar vista rec center that don't take the reservation if there is an open court
+you can play". Read as: no reservations there; if a court is open, you play. Mar Vista was one of the 14 inferred sites, so this
+confirms it. The City's rules for its non-pay courts say the same: walk-up patrons are welcome, first come, first served.
+
+| `play` | Sites | From |
+|---|---|---|
+| walk-on | 116 (323 courts, 64 sites lighted) | City of LA free and other courts 62, Long Beach park court rules 13, Arcadia, San Dimas, Glendale, Burbank, Santa Clarita, Monterey Park, Santa Monica, Diamond Bar pages 41 |
+| reserve | 20 | City of LA pay list 9, Torrance 8, Reed, Ocean View, El Segundo |
+| not confirmed | 165 | no source says; includes the 30 County parks and 10 pay sites |
+
+The page says "Takes reservations", because that does not mean an open court is refused: Reed and Ocean View allow same-day drop-in for a fee.
 
 ## Audit findings
 

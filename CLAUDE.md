@@ -1,5 +1,13 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.4.1 — WALK ON OR RESERVE.** Owner (2026-12-24): "There are some spots like Mar vista rec center that don't take the
+reservation if there is an open court you can play". Read as: those sites take no reservations; if a court is open, you play.
+Every public site now says how you get a court: **Walk on** (116 sites, 323 courts), **Takes reservations** (20) or not confirmed (165),
+in the panel, on the list row and as a filter. It is a separate fact from price: 26 walk-on sites still read "Price unknown".
+Set by `play` in `scripts/court-facts.json`, from the City's list and city pages; Mar Vista is also confirmed by a player.
+**Corrected:** Santa Monica's $4 / $5 drop-in fee belongs to its two reservation parks (Reed, Ocean View), so its other five are
+plainly free. **Unchanged:** prices, counts, lights, the database. Working note: `working/2026-12-24-tennis-catalogue-and-audit.md`.
+
 **v1.4.0 — EVERY PUBLIC TENNIS SITE, WITH ITS PRICE, LIGHTS AND SOURCE.** Owner (2026-12-24): "create a tool that maps
 and tracks all the LA free public access courts, any associated pricing with a link, how many courts and lights, and of
 course location", narrowed to "Tennis courts", with Google Maps as the primary interface. The catalogue goes from 20

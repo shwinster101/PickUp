@@ -1,6 +1,6 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.4.0
+   v1.4.1
    ============================================================
    This file is responsible for:
    - Loading courts: facts from courts.json, live signals from the backend when configured
@@ -31,7 +31,7 @@ const CFG = window.OPENCOURT_CONFIG || {};
 const BE = (window.Backend && window.Backend.enabled) ? window.Backend : null;
 
 const state = {
-  filters: { sport: "all", tier: "all", lights: "all", status: "all" },
+  filters: { sport: "all", tier: "all", play: "all", lights: "all", status: "all" },
   selectedId: null,
   markers: {},
   map: null,
@@ -456,6 +456,7 @@ function visibleCourts() {
   return COURTS.filter(c => {
     if (state.filters.sport !== "all" && !c.sports.includes(state.filters.sport)) return false;
     if (state.filters.tier !== "all" && c.tier !== state.filters.tier) return false;
+    if (state.filters.play !== "all" && c.play !== state.filters.play) return false;
     if (state.filters.lights !== "all" && c.lights !== "yes" && c.lights !== "some") return false;
     if (state.filters.status !== "all" && scoreAvailability(c).status !== state.filters.status) return false;
     return true;
@@ -501,8 +502,7 @@ function renderList() {
               <span>${esc(c.neighborhood)}</span>
               <span class="court-meta-dot"></span>
               <span class="tier-badge ${tierClass}">${TIER_BADGE[c.tier]}</span>
-              <span class="court-meta-dot"></span>
-              <span>${c.court_count == null ? 'Courts: ?' : `${esc(c.court_count)} court${c.court_count === 1 ? '' : 's'}`}${c.lights === 'yes' || c.lights === 'some' ? ' · lights' : ''}</span>
+              <span>${c.court_count == null ? 'Courts: ?' : `${esc(c.court_count)} court${c.court_count === 1 ? '' : 's'}`}${c.lights === 'yes' || c.lights === 'some' ? ' · lights' : ''}${c.play === 'walk-on' ? ' · walk-on' : ''}</span>
               ${liveBadge}${gameBadge}
             </div>
           </div>
@@ -617,6 +617,7 @@ function selectCourt(id, opts = {}) {
       </div>` : '';
   const priceLink = court.fee_url
     ? `<a href="${esc(court.fee_url)}" target="_blank" rel="noopener">Official page ↗</a>${court.checked ? ` · checked ${esc(court.checked)}` : ''}` : '';
+  const play = { 'walk-on': 'Walk on' + small('No reservation. If a court is open, play.'), reserve: 'Takes reservations' }[court.play] || 'Not confirmed';
   const lights = { yes: 'Yes', no: 'No', some: 'Some courts' }[court.lights] || 'Not confirmed';
 
   document.getElementById('detail-body').innerHTML = `
@@ -624,6 +625,7 @@ function selectCourt(id, opts = {}) {
 
     <div class="detail-rows">
       ${row('Price', esc(court.fee || TIER_LABEL[court.tier]) + small(priceLink))}
+      ${court.tier !== 'private' ? row('Getting a court', play) : ''}
       ${row('Courts', esc(court.court_count ?? 'Not known') + small(esc(court.count_note)))}
       ${court.tier !== 'private' ? row('Lights', lights + small({ city: 'per the city', osm: 'per OpenStreetMap' }[court.lights_source])) : ''}
       ${row('Address', esc(court.address))}

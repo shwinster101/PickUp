@@ -8,10 +8,10 @@ import { buildCourts } from '../../scripts/refresh-courts.mjs';
 const square = (lng, lat, d = 0.001) => [[[lng - d, lat - d], [lng + d, lat - d], [lng + d, lat + d], [lng - d, lat + d], [lng - d, lat - d]]];
 const park = (name, agency, lng, lat, tennis, access = 'Open Access') => ({ name, agency, access, tennis, lat, lng, address: '1 Main St', city: 'Los Angeles', rings: square(lng, lat) });
 const facts = {
-  la_city: { checked: '2026-01-01', free: { fee: 'on the free list', link: 'https://x/free' }, other: { fee: 'not on the pay list', link: 'https://x/free' }, pay: { fee: 'pay', link: 'https://x/pay' } },
+  la_city: { checked: '2026-01-01', free: { fee: 'on the free list', link: 'https://x/free' }, other: { fee: 'not on the pay list', link: 'https://x/free', play: 'walk-on' }, pay: { fee: 'pay', link: 'https://x/pay', play: 'reserve' } },
   agencies: {
     'Los Angeles, City of': { sites: { 'Gone Park': {} } },
-    'Testville, City of': { link: 'https://t/', checked: '2026-01-01', sites: { 'Lit Rec. Center (City of Testville)': { tier: 'free', fee: 'Free.', count: 9, lights: 'yes' } }, skip: { 'Paddle Park': 'paddle tennis' } }
+    'Testville, City of': { link: 'https://t/', play: 'walk-on', checked: '2026-01-01', sites: { 'Lit Rec. Center (City of Testville)': { tier: 'free', fee: 'Free.', play: null, count: 9, lights: 'yes' } }, skip: { 'Paddle Park': 'paddle tennis' } }
   },
   extra: []
 };
@@ -41,6 +41,8 @@ assert.equal(by['pay-park-la'].tier, 'low-cost');
 assert.equal(by['pay-park-la'].count_note, 'County inventory only; none drawn on OpenStreetMap');
 assert.deepEqual([by['free-park-la'].fee, by['other-park-la'].fee], ['on the free list', 'not on the pay list']);
 assert.deepEqual([by['lit-recreation-center-testville'].court_count, by['lit-recreation-center-testville'].lights_source], [9, 'city'], 'the city page beats the inventory');
+assert.deepEqual(['other-park-la', 'pay-park-la', 'quiet-park-testville', 'lit-recreation-center-testville'].map((id) => by[id].play), ['walk-on', 'reserve', 'walk-on', null],
+  'walk-on or reserve comes from the City list or the city page; one site can opt out');
 assert.equal(built.warnings.length, 2, 'an unmatched City entry and a fact for a vanished park both warn');
 
 /* ---------- the published file ---------- */
@@ -53,6 +55,7 @@ for (const c of courts) {
   assert.ok(['free', 'low-cost', 'unconfirmed', 'private'].includes(c.tier), say('known tier'));
   assert.ok(c.court_count === null ? c.count_note : c.court_count >= 1 && c.court_count <= 200, say('a count, or a reason there is none'));
   assert.ok([null, 'yes', 'no', 'some'].includes(c.lights) && !!c.lights === !!c.lights_source, say('lights carry their source'));
+  assert.ok([null, 'walk-on', 'reserve'].includes(c.play), say('known way to get a court'));
   assert.ok(c.metro === 'LA' && c.sports.length && Array.isArray(c.live_reports), say('schema fields'));
   if (c.tier !== 'private') assert.match(c.fee_url, /^https:\/\//, say('public sites link to an official page'));
   if (c.tier === 'free' || c.tier === 'low-cost') assert.ok(c.fee && c.checked, say('a stated price has its words and the date it was read'));
