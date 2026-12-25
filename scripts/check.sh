@@ -54,9 +54,9 @@ else
   echo "  skip (node not installed)"
 fi
 
-echo "[5/5] Court catalogue"
+echo "[5/5] Court catalogue and availability rules"
 if command -v node >/dev/null 2>&1; then
-  if node test/courts/catalogue.test.mjs; then :; else echo "  FAIL catalogue test"; fail=1; fi
+  if node test/courts/catalogue.test.mjs && node test/courts/availability.test.mjs; then :; else echo "  FAIL court test"; fail=1; fi
 else
   echo "  skip (node not installed)"
 fi

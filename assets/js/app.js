@@ -1,6 +1,6 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.4.1
+   v1.5.0
    ============================================================
    This file is responsible for:
    - Loading courts: facts from courts.json, live signals from the backend when configured
@@ -104,7 +104,8 @@ function normaliseCourt(c) {
   return Object.assign({}, c, {
     live_reports: Array.isArray(c.live_reports) ? c.live_reports : [],
     last_reported_availability: c.last_reported_availability || null,
-    open_pickup_count: c.open_pickup_count || 0
+    open_pickup_count: c.open_pickup_count || 0,
+    history: Array.isArray(c.history) ? c.history : []
   });
 }
 
@@ -113,8 +114,8 @@ function normaliseCourt(c) {
 function withSignals(courts, rows) {
   const byId = new Map(rows.map(r => [r.id, r]));
   return courts.map(c => {
-    const { live_reports, last_reported_availability, open_pickup_count } = byId.get(c.id) || {};
-    return normaliseCourt({ ...c, live_reports, last_reported_availability, open_pickup_count, shared: byId.has(c.id) });
+    const { live_reports, last_reported_availability, open_pickup_count, history } = byId.get(c.id) || {};
+    return normaliseCourt({ ...c, live_reports, last_reported_availability, open_pickup_count, history, shared: byId.has(c.id) });
   });
 }
 
@@ -264,10 +265,32 @@ function hydrateReportsIntoCourts() {
 }
 
 /* ============================================================
-   AVAILABILITY SCORING
-   Live reports (if fresh, < REPORT_TTL_MINUTES) override the
-   heuristic. Heuristic uses day, hour, court count, demand tier.
+   AVAILABILITY
+   In order: a live report (< REPORT_TTL_MINUTES); too dark to play;
+   what players found here at this hour before (0007); a guess from
+   day, hour, court count and demand tier.
    ============================================================ */
+const DAY_BANDS = [7, 10, 15, 17, 21]; // the same edges as court_history in 0007
+const BAND_NAMES = ['before 7 AM', '7–10 AM', '10 AM–3 PM', '3–5 PM', '5–9 PM', 'after 9 PM'];
+
+// The time at the courts, whatever the visitor's own clock says.
+function laClock(now) {
+  const la = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const hour = la.getHours();
+  return { hour, weekend: la.getDay() % 6 === 0, band: DAY_BANDS.filter(h => hour >= h).length };
+}
+
+// Civil twilight: the sun is 6 degrees or more below the horizon.
+// shortcut: one sun for all of LA County, right to a few minutes; use each court's position when the map leaves it.
+function isDark(now) {
+  const rad = Math.PI / 180;
+  const day = (now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86400000;
+  const b = 2 * Math.PI * (day - 81) / 364;
+  const sunMinutes = now.getUTCHours() * 60 + now.getUTCMinutes() - 4 * 118.25 + 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+  const lat = 34.05 * rad, tilt = 23.45 * rad * Math.sin(b);
+  return Math.sin(lat) * Math.sin(tilt) + Math.cos(lat) * Math.cos(tilt) * Math.cos((sunMinutes / 4 - 180) * rad) < Math.sin(-6 * rad);
+}
+
 function scoreAvailability(court, now = new Date()) {
   if (court.last_reported_availability) {
     const reportAge = (now - new Date(court.last_reported_availability.timestamp)) / 60000;
@@ -275,41 +298,37 @@ function scoreAvailability(court, now = new Date()) {
       return { status: court.last_reported_availability.status, source: 'live', ageMin: Math.round(reportAge) };
     }
   }
-
-  const hour = now.getHours();
-  const day = now.getDay();
-  const isWeekend = (day === 0 || day === 6);
-
-  let pressure;
-  if (hour < 7) pressure = 0;
-  else if (hour < 10) pressure = 1;
-  else if (hour < 15) pressure = 2;
-  else if (hour < 17) pressure = 3;
-  else if (hour < 21) pressure = 4;
-  else pressure = 1;
-
-  if (isWeekend && hour >= 9 && hour <= 18) pressure += 1;
-
-  const demandBoost = { low: 0, medium: 1, high: 2 }[court.demand_tier] ?? 1; // most sites have no surveyed demand
-  pressure += demandBoost;
-
-  if (court.court_count >= 10) pressure -= 2;
-  else if (court.court_count >= 6) pressure -= 1;
-  else if (court.court_count <= 2) pressure += 1;
-
   if (court.tier === "private") return { status: "full", source: "heuristic", ageMin: null };
 
-  let status;
-  if (pressure <= 1) status = "open";
-  else if (pressure <= 3) status = "toss";
-  else status = "full";
+  const { hour, weekend, band } = laClock(now);
+  const dark = isDark(now);
+  // Lights at LA's public courts are off by about 10 PM.
+  if (dark && (court.lights === 'no' || hour >= 22 || hour < 6)) return { status: 'dark', source: 'heuristic', ageMin: null };
 
-  return { status, source: "heuristic", ageMin: null };
+  let status, source = 'heuristic';
+  const past = (court.history || []).find(h => h.weekend === weekend && h.band === band);
+  if (past) {
+    source = 'history';
+    status = past.said_open / past.reports >= 2 / 3 ? 'open' : past.said_full / past.reports >= 2 / 3 ? 'full' : 'toss';
+  } else {
+    let pressure = [0, 1, 2, 3, 4, 1][band];
+    if (weekend && hour >= 9 && hour <= 18) pressure += 1;
+    pressure += { low: 0, medium: 1, high: 2 }[court.demand_tier] ?? 1;
+    if (court.court_count >= 10) pressure -= 2;
+    else if (court.court_count >= 6) pressure -= 1;
+    else if (court.court_count <= 2) pressure += 1;
+    status = pressure <= 1 ? 'open' : pressure <= 3 || !court.demand_tier ? 'toss' : 'full'; // most sites have no known demand: never call those full
+  }
+  const unlit = dark && !court.lights; // nobody has confirmed lights: never promise an open court
+  if (unlit && status === 'open') status = 'toss';
+  return { status, source, past, unlit, ageMin: null };
 }
 
 function availabilityLabel(status) {
-  return { open: "Likely open", toss: "Toss-up", full: "Likely full" }[status];
+  return { open: "Likely open", toss: "Toss-up", full: "Likely full", dark: "Too dark" }[status];
 }
+
+const historyWhen = (h) => `${h.weekend ? 'weekends' : 'weekdays'} ${BAND_NAMES[h.band]}`;
 
 function availabilityNote(score, court) {
   if (score.source === 'live') {
@@ -317,18 +336,52 @@ function availabilityNote(score, court) {
       ? `Reported ${score.ageMin} min ago by a player on the ground.`
       : `Reported ${score.ageMin} min ago on this device.`;
   }
-  const hour = new Date().getHours();
-  const isEvening = hour >= 17 && hour <= 21;
   if (court.tier === "private") return "Private facility — public access not available.";
+  if (score.status === 'dark') return court.lights === 'no'
+    ? "It is dark, and this site has no lights."
+    : "Court lights are usually off from about 10 PM to sunrise.";
+  if (score.unlit) return "It is dark, and no source confirms lights here.";
+  if (score.past) return `${score.past.said_open} of ${score.past.reports} reports said open on ${historyWhen(score.past)}.`;
   if (score.status === "open") return court.court_count >= 6
     ? "Plenty of courts, low demand right now."
     : "Quiet window — good time to head over.";
-  if (score.status === "toss") return isEvening
+  if (score.status === "toss") return laClock(new Date()).band === 4
     ? "Evening pressure rising. Worth a call ahead if possible."
     : "Could go either way — moderate demand expected.";
   return court.demand_tier === "high"
     ? "High-demand spot at peak hours. Expect a wait."
     : "Limited courts during a busy window.";
+}
+
+/* ============================================================
+   WALK ON NOW
+   One answer instead of 300 pins: the best walk-on court near you.
+   ============================================================ */
+const milesBetween = (a, b) => Math.hypot((a.lat - b.lat) * 69, (a.lng - b.lng) * 57.3);
+
+// A worse chance of a court is worth some extra driving: a toss-up counts as 3 miles further, a full court as 8.
+function bestWalkOn(courts, here, now = new Date()) {
+  const cost = { open: 0, toss: 3, full: 8 };
+  return courts.filter(c => c.play === 'walk-on')
+    .map(court => ({ court, miles: milesBetween(here, court), status: scoreAvailability(court, now).status }))
+    .filter(x => x.status in cost)
+    .sort((a, b) => a.miles + cost[a.status] - b.miles - cost[b.status])[0];
+}
+
+async function walkOnNow(btn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Finding a court…';
+  const here = await new Promise(done => {
+    if (!navigator.geolocation) return done(null);
+    navigator.geolocation.getCurrentPosition(p => done({ lat: p.coords.latitude, lng: p.coords.longitude }), () => done(null), { timeout: 8000, maximumAge: 300000 });
+  });
+  const best = bestWalkOn(visibleCourts(), here || (state.map ? state.map.getCenter().toJSON() : { lat: 34.05, lng: -118.25 }));
+  btn.disabled = false;
+  btn.textContent = best ? label : 'No walk-on court fits right now';
+  if (!best) { setTimeout(() => { btn.textContent = label; }, 4000); return; }
+  state.pick = { id: best.court.id, why: `Best walk-on bet right now, ${best.miles.toFixed(1)} miles from ${here ? 'you' : 'the middle of the map (your location is off)'}.` };
+  selectCourt(best.court.id, { fly: true });
 }
 
 /* ============================================================
@@ -574,7 +627,7 @@ function statusBlock(court) {
       <div class="detail-status-text">
         <div class="detail-status-label ${score.status}">${availabilityLabel(score.status)}</div>
         <div class="detail-status-note">${esc(availabilityNote(score, court))}</div>
-        <div class="detail-status-source">${score.source === 'live' ? (live() ? '◉ Live signal' : '◉ Your report on this device') : '✦ Heuristic estimate'}</div>
+        <div class="detail-status-source">${score.source === 'live' ? (live() ? '◉ Live signal' : '◉ Your report on this device') : score.source === 'history' ? `◎ From ${score.past.reports} player reports` : '✦ Heuristic estimate'}</div>
       </div>
     </div>`;
 }
@@ -624,6 +677,7 @@ function selectCourt(id, opts = {}) {
     ${statusBlock(court)}
 
     <div class="detail-rows">
+      ${state.pick && state.pick.id === court.id ? row('Why here', esc(state.pick.why)) : ''}
       ${row('Price', esc(court.fee || TIER_LABEL[court.tier]) + small(priceLink))}
       ${court.tier !== 'private' ? row('Getting a court', play) : ''}
       ${row('Courts', esc(court.court_count ?? 'Not known') + small(esc(court.count_note)))}
@@ -634,6 +688,8 @@ function selectCourt(id, opts = {}) {
         <span class="detail-key">Recent reports</span>
         <span class="detail-val">${reportCount > 0 ? reportCount + ' in the last 90 min' : 'None yet'}</span>
       </div>
+      ${court.tier === 'private' ? '' : row('Usually', court.history.map(h => esc(`${h.said_open} of ${h.reports} reports said open, ${historyWhen(h)}`)).join('<br>')
+        || `No record yet.${live() && court.shared ? ' Your report below starts it.' : ''}`)}
       ${row('Notes', esc(court.notes))}
     </div>
 
@@ -717,6 +773,7 @@ function closeDetail() {
   document.getElementById('detail-backdrop').classList.remove('open');
   document.body.classList.remove('detail-open');
   state.selectedId = null;
+  state.pick = null;
   renderAll();
 }
 
@@ -1780,6 +1837,7 @@ async function openSharedPickup() {
    ============================================================ */
 function wireEvents() {
   document.getElementById('detail-close').addEventListener('click', closeDetail);
+  document.getElementById('walk-on-now').addEventListener('click', (e) => walkOnNow(e.currentTarget));
   // Phones: tier and status filters fold behind one toggle (v1.3.4); desktop shows them always via CSS.
   const more = document.getElementById('filters-more');
   if (more) more.addEventListener('click', () => {

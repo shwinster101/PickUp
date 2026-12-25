@@ -1,6 +1,6 @@
 # The shared backend (Supabase Postgres)
 
-This folder is the whole backend: five SQL migrations and a seed. There is no server code to
+This folder is the whole backend: seven SQL migrations and a seed. There is no server code to
 deploy. The frontend talks to the database through PostgREST and the RPC functions the
 migrations create; every rule lives in SQL under `auth.uid()` and row-level security
 (`docs/MIGRATION.md` §3–5). The same files run against a plain PostgreSQL in
@@ -14,6 +14,7 @@ migrations create; every rule lives in SQL under `auth.uid()` and row-level secu
 | `migrations/0004_schedules.sql` | — | the three `pg_cron` jobs (prints a notice where pg_cron is absent) |
 | `migrations/0005_realtime.sql` | M4 | adds `pickups`, `pickup_attendees` and `notifications` to the `supabase_realtime` publication where it exists (reports stay polled: author-only RLS) |
 | `migrations/0006_unconfirmed_tier.sql` | — | the `unconfirmed` access tier: a public court whose price no official page confirms |
+| `migrations/0007_court_history.sql` | — | the walk-on record: `court_history`, read through `courts_live.history` |
 | `seed.sql` | — | every court in the catalogue (a site that left it is switched off, not deleted), generated from `assets/data/courts.json` by `scripts/export-courts-seed.mjs` |
 
 ## One command

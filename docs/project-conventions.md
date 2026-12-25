@@ -24,6 +24,16 @@ and the working rhythm. Read before changes.
 
 ## Locked decisions
 
+### The moat is the walk-on record (decision delegated by the owner 2026-12-24, v1.5.0)
+
+**Owner:** "Agree /ponytail decide and build on our moat."
+
+- What we build on is **what players found at this court, on this kind of day, at this hour**. New work is judged by whether it
+  brings in more honest reports or makes better use of them. Coverage outside LA, more sports, weather and photos do not.
+- **Order of evidence:** a live report, then darkness, then the record, then the guess. The panel names the one that is speaking.
+- **No thin claims:** a record needs 3 reports from 2 players; "Likely full" from the guess needs a known demand level.
+- **Supersedes** the idea that the court list itself sets PickUp apart. **Unchanged:** prices only from official pages.
+
 ### The people flow on the page; realtime only where honest; provisioning and the proof as scripts (build rulings 2026-10-17/18, v1.3.0)
 
 **Owner (2026-10-17):** "provision Supabase and fill config.js, then open two browsers and confirm a report

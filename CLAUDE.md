@@ -1,5 +1,14 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.5.0 — THE WALK-ON RECORD.** Owner (2026-12-24): "Agree /ponytail decide and build on our moat. Read into the court activity
+and neartennis apps for context". Decided: the moat is what players found at a court on this kind of day at this hour, because
+it can only be collected, never copied; facts are the entry ticket (Court Activity sources them too). Every report was already
+kept and only the last 90 minutes were read; `0007_court_history.sql` turns the rest into "5 of 6 reports said open on weekdays
+5–9 PM", shown from 3 reports by 2 players. **"Where can I walk on now?"** gives one answer near you with its reason. **Fixed:** unlit
+sites read "open" at night (now "Too dark"), and sites with no known demand read "Likely full" (now a toss-up). **Unchanged:** a live
+report beats everything; prices, facts, the people flow. **Open:** the live database needs `0006`, `0007` and the seed; the
+record is empty until then. Working note, with the competitor read: `working/2026-12-24-moat-walk-on-record.md`.
+
 **v1.4.1 — WALK ON OR RESERVE.** Owner (2026-12-24): "There are some spots like Mar vista rec center that don't take the
 reservation if there is an open court you can play". Read as: those sites take no reservations; if a court is open, you play.
 Every public site now says how you get a court: **Walk on** (116 sites, 323 courts), **Takes reservations** (20) or not confirmed (165),
@@ -277,12 +286,12 @@ solution.
 ## Verification
 
 ```bash
-sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current, catalogue rules
+sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current, catalogue and availability rules
 node scripts/refresh-courts.mjs  # rebuild the catalogue and print what changed; then re-export supabase/seed.sql
 sh scripts/check.sh --backend    # + migrations, RLS matrix, the ported 2021 flows and the realtime publication
-                                 #   on a throwaway PostgreSQL (183 assertions)
+                                 #   on a throwaway PostgreSQL (188 assertions)
 python3 -m http.server 8000      # the only local origin the Maps key allows; then, with Playwright on NODE_PATH:
-PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, no errors
+PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, the walk-on pick, no errors
 PORT=8000 node test/browser/check-backend.cjs test/browser/fake-supabase.js /tmp/backend.png  # every screen, errors []
 sh test/e2e/local-stack.sh start && sh test/e2e/smoke-local-backend.sh                        # the stand-in, 44 checks
 OC_SUPABASE_URL=http://127.0.0.1:54400 OC_SUPABASE_ANON_KEY=local-anon node test/e2e/two-browsers.cjs  # 8 steps

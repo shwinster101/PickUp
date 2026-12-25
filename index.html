@@ -54,7 +54,7 @@
       <button class="inbox-btn hidden" id="inbox-btn" type="button" aria-label="Notifications">
         <span aria-hidden="true">🔔</span><span class="inbox-count hidden" id="inbox-count">0</span>
       </button>
-      <span class="version">v1.4.1</span>
+      <span class="version">v1.5.0</span>
     </div>
     <div class="inbox" id="inbox" aria-live="polite"></div>
   </header>
@@ -173,11 +173,13 @@
       The court list still works. If the map stays away, reload the page. Running your own copy? See <code>docs/SETUP.md</code> for the Google Maps key.
     </div>
 
+    <button class="walk-on-now" id="walk-on-now" type="button" aria-live="polite">Where can I walk on now?</button>
     <div class="map-legend">
       <div class="legend-title">Availability</div>
       <div class="legend-row"><span class="legend-dot open"></span> Likely open</div>
       <div class="legend-row"><span class="legend-dot toss"></span> Toss-up</div>
       <div class="legend-row"><span class="legend-dot full"></span> Likely full</div>
+      <div class="legend-row"><span class="legend-dot dark"></span> Too dark</div>
     </div>
 
     <div class="detail-backdrop" id="detail-backdrop" aria-hidden="true"></div>

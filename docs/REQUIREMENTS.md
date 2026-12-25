@@ -1,6 +1,6 @@
 # OpenCourt LA — Software Requirements Specification (SRS)
 
-**Version:** 1.4.1 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
+**Version:** 1.5.0 · **Date:** 2026-12-24 · **Status:** Phase 1 shipped; Phase 2 and the Phase 3 people flow built and proven against a local stand-in (awaiting a Supabase project, one command); PickUp foundation adopted
 
 This document consolidates every requirement stated across the CourtFinder project threads into one north star. Each requirement has an ID, a priority, a phase, and a status against the current build.
 
@@ -64,11 +64,13 @@ Out of scope for all phases: court reservations/booking, payments, coaching, equ
 
 | ID | Requirement | Pri | Phase | Status |
 |---|---|---|---|---|
-| FR-20 | Three-state output: 🟢 Likely Open / 🟡 Toss-up / 🔴 Likely Full | M | 1 | ✅ |
+| FR-20 | Output: 🟢 Likely Open / 🟡 Toss-up / 🔴 Likely Full, and "Too dark" when nobody can play | M | 1 | ✅ |
 | FR-21 | Heuristic inputs: hour of day, day of week (weekend bump), court count, demand tier | M | 1 | ✅ |
-| FR-22 | Fresh live report (< TTL) overrides heuristic | M | 1 | ✅ |
-| FR-23 | UI labels the signal source honestly: "Live signal" vs "Heuristic estimate" | M | 1 | ✅ |
+| FR-22 | Order of evidence: fresh live report (< TTL), darkness, the walk-on record (FR-26), heuristic | M | 1 | ✅ |
+| FR-23 | UI labels the signal source honestly: "Live signal" vs "From N player reports" vs "Heuristic estimate" | M | 1 | ✅ |
 | FR-24 | Re-score automatically every 10 min during a session | S | 1 | ✅ |
+| FR-26 | The walk-on record: reports by court, weekday or weekend and time band, shown from 3 reports by 2 players | M | 2 | ✅ |
+| FR-27 | "Where can I walk on now?": one walk-on court near the player, with the reason | M | 2 | ✅ |
 | FR-25 | Server-side recency-weighted aggregation of reports, decaying to null after ~2 h | M | 2 | ⬜ |
 
 ### 3.4 Crowdsourced live reports

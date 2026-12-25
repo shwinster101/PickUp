@@ -493,6 +493,7 @@ header {
 .avail-dot.open { background: var(--status-open); color: var(--status-open); }
 .avail-dot.toss { background: var(--status-toss); color: var(--status-toss); }
 .avail-dot.full { background: var(--status-full); color: var(--status-full); }
+.avail-dot.dark { background: var(--ink-mute); color: var(--ink-mute); }
 
 .avail-label {
   font-family: 'JetBrains Mono', monospace;
@@ -547,6 +548,14 @@ header {
 .legend-dot.open { background: var(--status-open); }
 .legend-dot.toss { background: var(--status-toss); }
 .legend-dot.full { background: var(--status-full); }
+.legend-dot.dark { background: var(--ink-mute); }
+
+.walk-on-now {
+  position: absolute; top: 16px; left: 16px; z-index: 500;
+  padding: 11px 18px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--ink); color: var(--paper); font: 600 14px 'Inter Tight', sans-serif; box-shadow: 0 4px 16px var(--shadow);
+}
+.walk-on-now:disabled { opacity: 0.7; cursor: progress; }
 
 /* Detail panel */
 .detail-panel {
@@ -639,6 +648,7 @@ header {
 .detail-status.open { background: rgba(45, 90, 61, 0.08); border: 1px solid rgba(45, 90, 61, 0.2); }
 .detail-status.toss { background: rgba(200, 144, 40, 0.1); border: 1px solid rgba(200, 144, 40, 0.25); }
 .detail-status.full { background: rgba(176, 58, 46, 0.08); border: 1px solid rgba(176, 58, 46, 0.2); }
+.detail-status.dark { background: var(--paper-dark); border: 1px solid var(--border); }
 
 .detail-status-dot {
   width: 14px; height: 14px;
@@ -649,6 +659,7 @@ header {
 .detail-status-dot.open { background: var(--status-open); }
 .detail-status-dot.toss { background: var(--status-toss); }
 .detail-status-dot.full { background: var(--status-full); }
+.detail-status-dot.dark { background: var(--ink-mute); }
 
 .detail-status-text { flex: 1; }
 .detail-status-label { font-weight: 600; font-size: 14px; line-height: 1.2; }
@@ -888,6 +899,7 @@ header {
 .gm-pin.open { background: var(--status-open); }
 .gm-pin.toss { background: var(--status-toss); }
 .gm-pin.full { background: var(--status-full); }
+.gm-pin.dark { background: var(--ink-mute); }
 .gm-pin.selected {
   transform: scale(1.3);
   border-color: var(--accent);

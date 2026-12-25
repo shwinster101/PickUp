@@ -2,7 +2,9 @@ const { chromium } = require('playwright');
 const PORT = process.env.PORT || 8000; // serve the repo root on this port first
 (async () => {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] }).catch(async e => { console.log('launch fallback:', e.message.split('\n')[0]); return chromium.launch({ args: ['--no-sandbox'] }); });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // A Wednesday at noon in Mar Vista, so the walk-on pick has a known answer whenever this runs.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, permissions: ['geolocation'], geolocation: { latitude: 34.0187, longitude: -118.426 } });
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00-08:00'));
   const logs = [];
   page.on('console', m => logs.push(`[${m.type()}] ${m.text().slice(0, 300)}`));
   page.on('pageerror', e => logs.push(`[pageerror] ${String(e).slice(0, 300)}`));
@@ -25,10 +27,16 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
     hasAdvanced: typeof google !== 'undefined' && !!(google.maps && google.maps.marker && google.maps.marker.AdvancedMarkerElement),
     theme: document.documentElement.getAttribute('data-theme'), authDialog: !!Array.from(document.querySelectorAll('div')).find(d => d.textContent && d.textContent.includes("can't load Google Maps correctly")), devWatermark: document.body.innerText.includes('For development purposes only'),
   }));
+  await page.click('#walk-on-now');
+  await page.waitForSelector('#detail-panel.open');
+  result.pick = await page.evaluate(() => [document.getElementById('detail-name').textContent, [...document.querySelectorAll('.detail-row')].find(r => r.innerText.includes('Best walk-on bet'))?.innerText || null]);
+  await page.clock.setFixedTime(new Date('2026-12-23T18:00:00-08:00'));
+  result.unlitOpenAfterDark = await page.evaluate(() => { renderAll(); return COURTS.filter(c => c.lights !== 'yes' && c.lights !== 'some' && state.markers[c.id]._pinEl.classList.contains('open')).length; });
   console.log(JSON.stringify(result, null, 2));
   await page.screenshot({ path: process.argv[2] || '/tmp/oc.png', fullPage: false });
   console.log('--- console/log lines (' + logs.length + ')');
   logs.forEach(l => console.log(l));
   await browser.close();
   if (!(result.pins > 0 && result.pins === result.courts && result.listRows > 0)) { console.error('FAILED: every court needs a pin'); process.exit(1); }
+  if (!result.pick[1] || result.unlitOpenAfterDark) { console.error('FAILED: the walk-on pick, or an unlit court shown open after dark'); process.exit(1); }
 })().catch(e => { console.error('FAILED', e); process.exit(1); });
