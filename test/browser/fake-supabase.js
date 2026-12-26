@@ -45,8 +45,10 @@ window.OPENCOURT_CONFIG = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_A
   let notes = [{ id: 1, kind: 'invitation', created_at: new Date().toISOString(), read_at: null, pickup_id: 'p-1', actor_username: 'bsmith', actor_name: 'B Smith', court_id: 'memorial-park-sm', court_name: 'Memorial Park', pickup_starts_at: pickups[0].starts_at, pickup_sport: 'tennis' }];
   const has = (a, b) => edges.some(e => e[0] === a && e[1] === b);
   const friends = (a, b) => has(a, b) && has(b, a);
+  let run = null;
   window.__fake = {
     calls: [],
+    partner: (change) => Object.assign(run, { by_me: false }, change),
     // Test hook: the other party asks instead (my outgoing request to `username` becomes their incoming one).
     flipToIncoming(username) {
       const p = players.find(x => x.username === username);
@@ -97,6 +99,13 @@ window.OPENCOURT_CONFIG = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_A
   async function rpc(name, args) {
     window.__fake.calls.push('rpc:' + name + ':' + JSON.stringify(args));
     if (name === 'submit_report') return { data: { id: 1, court_id: args.p_court_id, status: args.p_status, created_at: new Date().toISOString() }, error: null };
+    // Shared Run (0009): one run, and the partner's side of it through __fake.partner({...}).
+    if (name === 'share_run') { run = { token: '1'.repeat(32), court_id: args.p_court_id, tried: args.p_tried, filters: args.p_filters, state: 'on', others: 0, by_me: false, found_full: false }; return { data: { ...run }, error: null }; }
+    if (name === 'join_run') return run && run.token === args.p_token ? { data: { ...run }, error: null } : err('unknown_run');
+    if (name === 'move_run') {
+      if (run.state === 'on' && run.court_id === args.p_from) Object.assign(run, { by_me: true, found_full: args.p_found_full, state: args.p_state }, args.p_state === 'on' ? { tried: [...run.tried, args.p_from], court_id: args.p_to } : {});
+      return { data: { ...run }, error: null };
+    }
     // is_anonymous as 0002 writes it: from the session's claim (false once an email is confirmed).
     if (name === 'upsert_profile') { profile = { id: me, username: args.p_username.toLowerCase(), display_name: args.p_display_name, skill: args.p_skill, is_anonymous: !!(session && session.user.is_anonymous) }; return { data: profile, error: null }; }
     if (name === 'create_pickup') {

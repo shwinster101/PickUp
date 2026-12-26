@@ -289,6 +289,7 @@ IDs continue the SRS numbering (`REQUIREMENTS.md` owns FR-01–53, DR-01–07, N
 | FR-95 | The result model is per-set scores for racquet sports; a points-based result is added by migration before basketball pickups can be closed. | M | 3 | ⬜ |
 | FR-96 | After a pickup, each player who was in it is asked once "Did you get a court?"; the first answer is one court report at the hour of the game. Games cancelled after their start count. | M | 3 | ✅ |
 | FR-97 | "Where can I walk on now?" starts a court run: a walk-on court and the next one if it is full. An answer given within half a mile of the court is a court report; from further away, or on a skip, nothing is reported. The player's position is not stored or sent. | M | 3 | ✅ |
+| FR-98 | A court run can be shared by link. Everyone who opens it follows one run: a move or a court found by one player shows on every open page within about 10 seconds. Only courts are shared, never a position; runs cannot be listed. | M | 3 | ✅ |
 
 ### 7.5 Notifications
 

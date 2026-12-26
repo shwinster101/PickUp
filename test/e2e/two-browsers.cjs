@@ -375,6 +375,24 @@ async function step(n, name, needs, fn) {
     return `${PAGE_URL}#pickup=<token> → panel "${got.name}" · highlighted row "${got.meta}"`;
   });
 
+  await step(9, "A shares a court run · B opens the link · B skips · A's page follows to the same court", [1, 3], async () => {
+    // The run is set by hand: this browser has no position, and the pick depends on the hour.
+    const start = await A.page.evaluate((id) => { closeDetail(); closeSheet(); setRun({ id, tried: [], filters: {}, t: Date.now() }); return state.run && { next: (runStops()[1] || {}).name }; }, COURT_ID);
+    if (!start.next) { await A.page.evaluate(() => setRun(null)); return { skip: 'no walk-on court is lit at this hour' }; }
+    await A.page.click('#court-run [data-run="share"]');
+    const token = await waitFor(A.page, () => !state.run.busy && state.run.token, null, 'a shared run in A');
+    await B.page.goto('about:blank');
+    await B.page.goto(`${PAGE_URL.replace(/#.*$/, '')}#run=${token}`, { waitUntil: 'load' });
+    await waitFor(B.page, (id) => state.run && state.run.id === id && state.run.others === 1, COURT_ID, "A's run in B");
+    await waitFor(A.page, () => state.run.others === 1, null, 'A sees that B is in');
+    await B.page.click('#court-run [data-run="skip"]');
+    const to = await waitFor(B.page, (id) => state.run && state.run.id !== id && !state.run.busy && state.run.id, COURT_ID, "B's next court");
+    const card = await waitFor(A.page, (id) => state.run && state.run.id === id && document.getElementById('court-run').innerText.replace(/\s+/g, ' ').trim(), to, "A's page at B's next court");
+    if (!/^Stop 2 · 2 going End Your partner skipped the last court\./.test(card)) throw new Error(`A reads "${card}"`);
+    await A.page.evaluate(() => setRun(null)); await B.page.evaluate(() => setRun(null));
+    return `A followed B to ${to}`;
+  });
+
   await browser.close();
 
   const fails = results.filter(r => r.status === 'FAIL').length;

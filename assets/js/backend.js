@@ -63,12 +63,17 @@
     not_an_attendee: 'You did not play this one.',
     votee_not_attendee: 'That player was not in this pickup.',
     no_self_vote: 'You cannot vote for yourself.',
-    already_voted: 'You already voted.'
+    already_voted: 'You already voted.',
+    // Shared Run (0009)
+    unknown_run: 'That run is over.',
+    run_full: 'That run already has eight players.',
+    too_many_runs: 'Too many shared runs. Try again in an hour.',
+    not_ready: 'This is not switched on yet.'
   };
 
   function wrap(e) {
     const raw = (e && (e.message || e.error_description || e.msg)) || String(e || 'error');
-    const name = /^[a-z_]+$/.test(raw) ? raw : null;
+    const name = e && e.code === 'PGRST202' ? 'not_ready' : /^[a-z_]+$/.test(raw) ? raw : null;   // PGRST202: the database lacks this function
     const out = new Error(name && MESSAGES[name] ? MESSAGES[name] : raw);
     out.code = name || (e && e.code) || 'error';
     out.hint = e && e.hint;
@@ -255,6 +260,10 @@
   const cancelPickup = (id) => rpc('cancel_pickup', { p_pickup_id: id }).then(one);
   const respondToInvitation = (id, accept) => rpc('respond_to_invitation', { p_pickup_id: id, p_accept: !!accept });
   const answerCourt = (id, status) => rpc('answer_court', { p_pickup_id: id, p_status: status });
+  const inSession = (name, args) => ensureSession().then(() => rpc(name, args));
+  const shareRun = (courtId, tried, filters) => inSession('share_run', { p_court_id: courtId, p_tried: tried, p_filters: filters });
+  const joinRun = (token) => inSession('join_run', { p_token: token });
+  const moveRun = (token, from, to, how, foundFull) => inSession('move_run', { p_token: token, p_from: from, p_to: to, p_state: how, p_found_full: foundFull });
   const pickupByToken = (token) => rpc('pickup_by_token', { p_token: token }).then(one);
   const roster = (id) => rpc('pickup_roster', { p_pickup_id: id });
 
@@ -341,7 +350,7 @@
     getSession, ensureSession, signInWithEmail, linkEmail, signOut,
     userId: () => (session && session.user && session.user.id) || null,
     isAnonymous, userEmail, pendingEmail, onAuthChange, subscribe,
-    fetchCourts, submitReport,
+    fetchCourts, submitReport, shareRun, joinRun, moveRun,
     myProfile, upsertProfile,
     listPickups, myPickups, createPickup, joinPickup, leavePickup, cancelPickup, respondToInvitation, answerCourt, pickupByToken, roster,
     notifications, markRead,

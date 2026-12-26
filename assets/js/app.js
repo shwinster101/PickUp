@@ -1,6 +1,6 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.7.0
+   v1.8.0
    ============================================================
    This file is responsible for:
    - Loading courts: facts from courts.json, live signals from the backend when configured
@@ -30,10 +30,11 @@ const STORAGE_KEY = 'opencourt-la-reports-v1';
 const CFG = window.OPENCOURT_CONFIG || {};
 const BE = (window.Backend && window.Backend.enabled) ? window.Backend : null;
 
+const NO_FILTERS = { sport: "all", tier: "all", play: "all", lights: "all", status: "all" };
 const state = {
-  filters: { sport: "all", tier: "all", play: "all", lights: "all", status: "all" },
+  filters: { ...NO_FILTERS },
   selectedId: null,
-  run: null,                  // the court run: { id, tried, ids, t, from, located, note } or { title, note } at its end
+  run: null,                  // the court run: { id, tried, filters, t, from, located, note, token, others, got } or { title, note } at its end
   markers: {},
   map: null,
   mapReady: false,
@@ -356,12 +357,11 @@ async function walkOnNow(btn) {
   btn.textContent = 'Finding a court…';
   const here = await locate(false);
   const from = here || (state.map ? state.map.getCenter().toJSON() : { lat: 34.05, lng: -118.25 });
-  const options = visibleCourts().filter(c => c.play === 'walk-on');
-  const best = bestWalkOn(options, from);
+  const best = bestWalkOn(visibleCourts(), from);
   btn.disabled = false;
   btn.textContent = best ? label : 'No walk-on court fits right now';
   if (!best) { setTimeout(() => { btn.textContent = label; }, 4000); return; }
-  setRun({ id: best.court.id, tried: [], ids: options.map(c => c.id), t: Date.now(), from, located: !!here });
+  setRun({ id: best.court.id, tried: [], filters: { ...state.filters }, t: Date.now(), from, located: !!here });
 }
 
 /* ============================================================
@@ -375,27 +375,28 @@ const RUN_MAX_HOP = 10;   // miles to the next court
 const AT_COURT = 0.5;     // miles; "It's full" also means "next", so a tap from further away is not a report
 
 function nextStop(courts, run, from, now = new Date()) {
-  const best = bestWalkOn(courts.filter(c => run.ids.includes(c.id) && c.id !== run.id && !run.tried.includes(c.id)), from, now);
+  const best = bestWalkOn(courts.filter(c => c.id !== run.id && !run.tried.includes(c.id)), from, now);
   return best && best.miles <= RUN_MAX_HOP ? best.court : null;
 }
 
 const courtById = (id) => COURTS.find(c => c.id === id);
+const after = (run, from) => run.got ? null : nextStop(matching(run.filters), run, from);
 const runStops = () => {
   const court = courtById(state.run.id);
-  return [...state.run.tried.map(courtById), court, court && nextStop(COURTS, state.run, court)].filter(Boolean);
+  return [...state.run.tried.map(courtById), court, court && after(state.run, court)].filter(Boolean);
 };
 
 // Directions leave the page and a phone may drop the tab, so the run outlives a reload; the player's position is never stored.
-function setRun(run) {
+function setRun(run, focus = true) {
   state.run = run;
   try {
-    if (run && run.id) localStorage.setItem(RUN_KEY, JSON.stringify({ id: run.id, tried: run.tried, ids: run.ids, t: run.t }));
+    if (run && run.id) localStorage.setItem(RUN_KEY, JSON.stringify({ id: run.id, tried: run.tried, filters: run.filters, t: run.t, token: run.token, got: run.got }));
     else localStorage.removeItem(RUN_KEY);
   } catch (e) { console.warn('Could not keep the court run', e); }
   renderAll();
   if (!run) { document.getElementById('walk-on-now').focus({ preventScroll: true }); return; }
   fitRun();
-  document.querySelector('#court-run [data-focus]').focus({ preventScroll: true });
+  if (focus) document.querySelector('#court-run [data-focus]').focus({ preventScroll: true });
 }
 
 function restoreRun() {
@@ -414,18 +415,25 @@ function renderRun() {
   let html = '';
   if (run && !run.id) html = `<strong data-focus tabindex="-1">${esc(run.title)}</strong>${note}
     <div class="pickup-btns"><button type="button" class="pk-btn" data-run="end">Done</button></div>`;
-  else if (run) {
-    const court = courtById(run.id), score = scoreAvailability(court), next = nextStop(COURTS, run, court);
+  else if (run && run.got) {
+    const court = courtById(run.id);
+    html = `<strong data-focus tabindex="-1">Your partner got a court.</strong>
+    <button type="button" class="run-name" data-run="details">${esc(court.name)} <span aria-hidden="true">›</span></button>
+    <a class="directions-btn" href="${directionsUrl(court)}" target="_blank" rel="noopener">Directions →</a>
+    <div class="pickup-btns"><button type="button" class="pk-btn" data-run="end">Done</button></div>`;
+  } else if (run) {
+    const court = courtById(run.id), score = scoreAvailability(court), next = after(run, court);
     const off = run.busy ? 'disabled' : '';
     const miles = run.from ? `${milesBetween(run.from, court).toFixed(1)} mi${run.located ? '' : ' from the middle of the map (your location is off)'}` : '';
     const facts = [miles, TIER_BADGE[court.tier], court.court_count ? `${court.court_count} court${court.court_count > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
     const why = availabilityNote(score, court);
-    html = `<div class="run-head"><span>Stop ${run.tried.length + 1}</span><button type="button" class="link-btn" data-run="end">End</button></div>
+    html = `<div class="run-head"><span>Stop ${run.tried.length + 1}${run.token ? (run.others ? ` · ${run.others + 1} going` : ' · link not opened yet') : ''}</span><button type="button" class="link-btn" data-run="end">End</button></div>
     ${note}
     <button type="button" class="run-name" data-run="details" data-focus>${esc(court.name)} <span aria-hidden="true">›</span></button>
     <div class="pickup-meta">${esc(facts)}</div>
     <div class="pickup-meta">${availabilityLabel(score.status)}. ${why ? esc(why) : 'Our guess, no player report.'}</div>
-    <a class="directions-btn" href="${directionsUrl(court)}" target="_blank" rel="noopener">Directions →</a>
+    <div class="run-go"><a class="directions-btn" href="${directionsUrl(court)}" target="_blank" rel="noopener">Directions →</a>
+      ${live() ? `<button type="button" class="directions-btn" data-run="share" aria-label="Share this run with your partner" ${off}>Share</button>` : ''}</div>
     <div class="run-ask" id="run-ask">Got a court?</div>
     <div class="pickup-btns" role="group" aria-labelledby="run-ask">
       <button type="button" class="pk-btn" data-run="open" ${off}>Right away</button>
@@ -446,16 +454,18 @@ async function actRun(e) {
   const act = btn.dataset.run, run = state.run, court = courtById(run.id);
   if (act === 'end') return setRun(null);
   if (act === 'details') return selectCourt(run.id);
-  let note = '', from = run.from, located = run.located;
+  run.busy = true;
+  renderRun();
+  if (act === 'share') return shareRun(run);
+  let note = '', from = run.from, located = run.located, counted = false;
   if (act !== 'skip') {
-    run.busy = true;
-    renderRun();
     const here = await locate(true);
     const away = here ? milesBetween(here, court) : Infinity;
     if (away <= AT_COURT) {
       // shortcut: the distance is checked on this page only; check it in submit_report when strangers start reporting.
       try {
         await submitReport(court.id, act);
+        counted = true;
         note = act === 'full' ? `Thanks. ${court.name} is marked full.` : 'Thanks. That helps the next player.';
       } catch (err) { note = err.message || 'The report did not go through.'; }
     } else note = here ? `Not counted as a report: you are ${away.toFixed(1)} miles from ${court.name}.` : 'Not counted as a report: your location is off.';
@@ -463,10 +473,68 @@ async function actRun(e) {
     located = true;
     if (state.run !== run) return;   // ended while the phone was finding its position
   }
-  if (act === 'open' || act === 'toss') return setRun({ title: 'Have a good game.', note });
-  const next = nextStop(COURTS, run, from || court);
-  setRun(next ? { ...run, busy: false, id: next.id, tried: [...run.tried, run.id], from, located, note }
-    : { title: `No other walk-on court within ${RUN_MAX_HOP} miles.`, note });
+  const got = act === 'open' || act === 'toss';
+  const next = got ? null : after(run, from || court);
+  if (run.token) {
+    let shared;
+    try { shared = await BE.moveRun(run.token, run.id, next && next.id, got ? 'got' : next ? 'on' : 'over', act === 'full' && counted); }
+    catch (err) { if (state.run === run) setRun({ ...run, busy: false, note: `Your partner was not told: ${err.message}` }); return; }
+    if (state.run !== run) return;
+    const done = got ? shared.state === 'got' : next ? shared.court_id === next.id : shared.state === 'over';
+    if (!done || !shared.by_me) return showShared(shared, true);   // the run had moved already: the partner tapped first, or an answer got lost
+    if (got && run.others) note += ' Your partner sees where you are playing.';
+  }
+  if (got) return setRun({ title: 'Have a good game.', note });
+  setRun(next ? { ...run, busy: false, id: next.id, tried: [...run.tried, run.id], from, located, note } : { title: NO_COURT_LEFT, note });
+}
+
+/* ---- Shared Run (0009): one link, and "It's full" moves everybody who opened it. Only courts are shared. ---- */
+const NO_COURT_LEFT = `No other walk-on court within ${RUN_MAX_HOP} miles.`;
+
+async function shareRun(run) {
+  let note = '“It’s full” now moves you both.';
+  try {
+    if (!run.token) Object.assign(run, { token: (await BE.shareRun(run.id, run.tried, run.filters || {})).token, others: 0 });
+    const url = `${location.origin}${location.pathname}#run=${run.token}`;
+    const copy = () => navigator.clipboard.writeText(url).then(() => { note = `Link copied. ${note}`; }, () => { note = `Send this link: ${url}`; });
+    if (navigator.share) await navigator.share({ title: 'Court run', url }).catch(e => { if (e.name !== 'AbortError') return copy(); });
+    else await copy();
+  } catch (err) { note = err.message; }
+  if (state.run === run) setRun({ ...run, busy: false, note });
+}
+
+// The run as the database has it, after a partner's tap or on opening a link.
+function showShared(s, focus = false) {
+  const run = state.run && state.run.token === s.token ? state.run : null;
+  const base = { id: s.court_id, tried: s.tried, filters: s.filters, t: run ? run.t : Date.now() };
+  if (!courtById(s.court_id)) return setRun({ title: 'That run is over.' }, focus);
+  if (s.state === 'over') return setRun({ title: NO_COURT_LEFT }, focus);
+  if (s.state === 'got') return setRun({ ...base, got: true }, focus);
+  if (run && run.id === s.court_id) { Object.assign(run, { others: s.others, busy: false }); renderRun(); return; }
+  const left = courtById(s.tried[s.tried.length - 1]);
+  const note = !run ? 'Your partner shared this run. “It’s full” moves you both.'
+    : s.by_me ? '' : `Your partner ${s.found_full ? `found ${left ? left.name : 'the last court'} full` : 'skipped the last court'}.`;
+  setRun({ ...base, token: s.token, others: s.others, note }, focus);
+  refreshCourts();   // the partner's report, on the map
+}
+
+// shortcut: every 10 s and on coming back to the page; a closed page hears nothing until it is opened. Use push when players miss moves.
+async function syncRun() {
+  const run = state.run;
+  if (!run || !run.token || run.busy || document.hidden) return;
+  try {
+    const s = await BE.joinRun(run.token);
+    if (state.run === run && !run.busy) showShared(s);
+  } catch (e) {
+    if (e.code === 'unknown_run' && state.run === run) setRun({ ...run, token: null, note: 'The shared run is over. This one is yours alone.' }, false);
+    else console.warn('Could not read the shared run', e);
+  }
+}
+
+async function openSharedRun(token) {
+  history.replaceState(null, '', location.pathname + location.search);   // the run is kept on the device; a reload must not join twice
+  try { showShared(await BE.joinRun(token)); }
+  catch (e) { setRun(state.run && state.run.id && !state.run.got ? { ...state.run, note: e.message } : { title: e.message }, false); }
 }
 
 function fitRun() {
@@ -617,16 +685,18 @@ function removeMarker(marker) {
    ============================================================ */
 const TIER_BADGE = { 'free': 'Free', 'low-cost': 'Pay', 'unconfirmed': 'Price ?', 'private': 'Private' };
 
-function visibleCourts() {
+function matching(filters) {
+  const f = { ...NO_FILTERS, ...filters };
   return COURTS.filter(c => {
-    if (state.filters.sport !== "all" && !c.sports.includes(state.filters.sport)) return false;
-    if (state.filters.tier !== "all" && c.tier !== state.filters.tier) return false;
-    if (state.filters.play !== "all" && c.play !== state.filters.play) return false;
-    if (state.filters.lights !== "all" && c.lights !== "yes" && c.lights !== "some") return false;
-    if (state.filters.status !== "all" && scoreAvailability(c).status !== state.filters.status) return false;
+    if (f.sport !== "all" && !c.sports.includes(f.sport)) return false;
+    if (f.tier !== "all" && c.tier !== f.tier) return false;
+    if (f.play !== "all" && c.play !== f.play) return false;
+    if (f.lights !== "all" && c.lights !== "yes" && c.lights !== "some") return false;
+    if (f.status !== "all" && scoreAvailability(c).status !== f.status) return false;
     return true;
   });
 }
+const visibleCourts = () => matching(state.filters);
 
 // What the list and the counts cover: the matches inside the map view (all of them until the map is up).
 function courtsInView() {
@@ -1988,6 +2058,8 @@ async function openSharedPickup() {
     cleanAuthHash();
     return;
   }
+  const r = location.hash.match(/^#run=([0-9a-f]{32})$/);
+  if (r && live()) return openSharedRun(r[1]);
   const m = location.hash.match(/^#pickup=([A-Za-z0-9_-]{8,64})$/);
   if (!m) return;
   if (!live()) { console.warn('Shared pickup link ignored: no backend configured.'); return; }
@@ -2084,6 +2156,9 @@ async function boot() {
       window.addEventListener('pagehide', stopRealtime);
       window.addEventListener('pageshow', (e) => { if (e.persisted) startRealtime(); });
       openSharedPickup();
+      syncRun();
+      setInterval(syncRun, 10000);
+      document.addEventListener('visibilitychange', syncRun);
     }
   } catch (err) {
     console.error('Boot failed:', err);

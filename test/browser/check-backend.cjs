@@ -272,6 +272,7 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
     const want = (ok, what, got) => { if (!ok) errors.push(`court run, ${what}: ${JSON.stringify(got)}`); };
     await open();
     const allPins = await p4.evaluate(() => document.querySelectorAll('.gm-pin').length);
+    await p4.click('.chip[data-filter="sport"][data-value="tennis"]');
     await p4.click('#walk-on-now');
     await p4.waitForSelector('#court-run .run-name');
     const one = await card();
@@ -283,7 +284,7 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
     const kept = await p4.evaluate(() => localStorage.getItem('opencourt-la-run-v1'));
     await open();                                          // the phone dropped the tab during the drive; the fake forgets its calls
     const back = await card();
-    want(back.id === three.id && /^Stop 3/.test(back.text) && !/lat|lng|from/.test(kept), 'it survives a reload without keeping the position', [back, kept]);
+    want(back.id === three.id && /^Stop 3/.test(back.text) && /"sport":"tennis"/.test(kept) && !/lat|lng|from/.test(kept), 'it survives a reload without keeping the position', [back, kept]);
     const four = await tap('skip');
     want(four.id !== three.id && !(await sent()).length, 'a skip reports nothing', four);
     await goTo(four.id);
@@ -292,7 +293,31 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
     await p4.click('#court-run [data-run="end"]');
     const after = await p4.evaluate(() => ({ hidden: document.getElementById('court-run').classList.contains('hidden'), list: !!document.getElementById('court-list').offsetHeight, pins: document.querySelectorAll('.gm-pin').length }));
     want(after.hidden && after.list && after.pins === allPins, 'the page is back afterwards', after);
-    out.courtRun = [one, two, three, four, end].map(x => x.text);
+    // Shared Run (0009): the partner's taps arrive, and two taps at one court are one move
+    const partner = async (change) => { const was = (await card()).text; await p4.evaluate(c => { window.__fake.partner(c); return syncRun(); }, change); await p4.waitForFunction(t => document.getElementById('court-run').innerText.replace(/\s+/g, ' ').trim() !== t, was); return card(); };
+    const nextId = () => p4.evaluate(() => runStops()[state.run.tried.length + 1].id);
+    const nameOf = (id) => p4.evaluate(i => COURTS.find(c => c.id === i).name, id);
+    await p4.click('#walk-on-now');
+    await p4.waitForSelector('#court-run .run-name');
+    const s1 = await tap('share');
+    want(/^Stop 1 · link not opened yet/.test(s1.text) && /Link copied|#run=1{32}/.test(s1.text), 'a link to send', s1);
+    const s2 = await partner({ others: 1 });
+    want(/^Stop 1 · 2 going/.test(s2.text), 'the partner is in', s2);
+    const second = await nextId();
+    const s3 = await partner({ court_id: second, tried: [s2.id], found_full: true });
+    want(s3.id === second && s3.text.includes(`Your partner found ${await nameOf(s2.id)} full.`), 'the partner moves the run', s3);
+    const third = await nextId();
+    await p4.evaluate(c => window.__fake.partner(c), { court_id: third, tried: [s2.id, second], found_full: false });
+    const s4 = await tap('skip');
+    want(s4.id === third && /^Stop 3 · 2 going End Your partner skipped the last court\./.test(s4.text), 'two taps at one court move one court on', s4);
+    const s5 = await partner({ state: 'got' });
+    want(/^Your partner got a court\./.test(s5.text) && s5.text.includes(await nameOf(third)) && s5.pins === '1,2,3', 'the partner has a court', s5);
+    await p4.goto('about:blank');
+    await p4.goto(`http://localhost:${PORT}/#run=${'2'.repeat(32)}`, { waitUntil: 'load', timeout: 60000 });
+    await p4.waitForFunction(() => /That run is over/.test(document.getElementById('court-run').innerText), null, { timeout: 20000 }).catch(() => {});
+    const dead = [(await card()).text, await p4.evaluate(() => location.hash)];
+    want(/That run is over\./.test(dead[0]) && dead[1] === '', 'an old link says so', dead);
+    out.courtRun = [one, two, three, four, end, s1, s2, s3, s4, s5].map(x => x.text);
     await ctx.close();
   })();
 

@@ -1,5 +1,12 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.8.0 — SHARED RUN.** Owner (2026-12-26): "Build Shared Run". A run can be sent as a link. Whoever opens it is on the same run: "It's
+full" on one phone moves every phone to the next court, and "got a court" tells the partner where. City rules want two players
+present to hold a court, so arriving at different parks costs the court. `0009_shared_runs.sql`: one closed table, three functions;
+only court ids are shared, never a position; two taps at one court are one move; three hours, eight players, gone after a day.
+**One stop is still one report.** The page asks every 10 seconds and on coming back to it; a closed page hears nothing.
+**Open:** the live database needs `0009`; until then Share answers "This is not switched on yet". Note: `working/2026-12-26-shared-run.md`.
+
 **v1.7.0 — COURT RUN.** Owner (2026-12-26): "Build court run". "Where can I walk on now?" gives a plan instead of a pin: the court to
 try and the one after it, numbered on the map. "It's full" moves on and is a report, so reporting finally pays the player who does it.
 A tap counts only within half a mile of the court, because "It's full" also means "next"; Skip reports nothing. The run survives a
@@ -310,7 +317,7 @@ solution.
 sh scripts/check.sh              # the gate: data parses, scripts parse, no secret-shaped strings, seed current, catalogue and availability rules
 node scripts/refresh-courts.mjs  # rebuild the catalogue and print what changed; then re-export supabase/seed.sql
 sh scripts/check.sh --backend    # + migrations, RLS matrix, the ported 2021 flows and the realtime publication
-                                 #   on a throwaway PostgreSQL (204 assertions)
+                                 #   on a throwaway PostgreSQL (223 assertions)
 python3 -m http.server 8000      # the only local origin the Maps key allows; then, with Playwright on NODE_PATH:
 PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, the court run, no errors
 PORT=8000 node test/browser/check-backend.cjs test/browser/fake-supabase.js /tmp/backend.png  # every screen, errors []

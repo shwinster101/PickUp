@@ -52,9 +52,9 @@ assert.equal(pick([near('maybe-lit', 1, { lights: null }), near('lit', 5, {})]),
 assert.equal(pick([near('a', 1, open)], late), undefined, 'nothing at 11 PM');
 
 /* ---------- the court after this one ---------- */
-const trio = [near('a', 1, open), near('b', 2, open), near('c', 3, open), near('other-filter', 2, open)];
-const next = (run, list = trio, t = evening) => (nextStop(list, { ids: ['a', 'b', 'c'], tried: [], ...run }, list.find(c => c.id === run.id), t) || {}).id;
-assert.deepEqual([next({ id: 'a' }), next({ id: 'b', tried: ['a'] }), next({ id: 'c', tried: ['a', 'b'] })], ['b', 'c', undefined], 'each court once, only what the player asked for, then the end');
+const trio = [near('a', 1, open), near('b', 2, open), near('c', 3, open)];
+const next = (run, list = trio, t = evening) => (nextStop(list, { tried: [], ...run }, list.find(c => c.id === run.id), t) || {}).id;
+assert.deepEqual([next({ id: 'a' }), next({ id: 'b', tried: ['a'] }), next({ id: 'c', tried: ['a', 'b'] })], ['b', 'c', undefined], 'each court once, then the end');
 assert.equal(next({ id: 'a' }, [near('a', 1, open), near('b', 40, open)]), undefined, 'never a next court 39 miles away');
 assert.equal(next({ id: 'a' }, trio, late), undefined, 'no next court after the lights go off');
 console.log('  ok   darkness, the walk-on record, the walk-on-now pick and the court after it');

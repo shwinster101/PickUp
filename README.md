@@ -32,6 +32,7 @@ The long-term vision is a multi-city platform. **OpenCourt LA** is v1.
 - **"Where can I walk on now?"** — one answer near you, with the reason
 - **The walk-on record** — what players found at each court at this hour ("5 of 6 reports said open on weekdays 5–9 PM")
 - **Court Run** — "Where can I walk on now?" gives a court to try and the next one if it is full; what you find there is a report
+- **Shared Run** — send the run to your partner; "It's full" on one phone moves both to the next court
 - **"Did you get a court?"** — asked after every pickup; one tap adds the game to that record
 - **Availability** — 🟢 Likely Open / 🟡 Toss-Up / 🔴 Likely Full / Too dark: a live report first, then the record, then a labelled guess
 - **Crowdsourced live reports** — three-button interface (Open / Some wait / Full); shared through Supabase when configured, on the device otherwise, and the page says which
@@ -57,12 +58,12 @@ opencourt-la/
 │   └── img/                     # favicon, the PickUp wordmark and icon
 ├── CLAUDE.md                    # Agent brief: rulings, release record, invariants, the gate
 ├── AGENTS.md                    # Thin pointer to CLAUDE.md
-├── supabase/                    # The backend: migrations/0001–0008 (SQL), seed.sql, README (provisioning)
+├── supabase/                    # The backend: migrations/0001–0009 (SQL), seed.sql, README (provisioning)
 ├── scripts/check.sh             # The gate: data parses, scripts parse, no secret-shaped strings, seed current (--backend adds the SQL leg)
 ├── scripts/provision-supabase.sh   # One command: project → auth → pg_cron → migrations + seed → anon key → config.js
 ├── scripts/refresh-courts.mjs   # Rebuilds courts.json from open data + scripts/court-facts.json, prints what changed
 ├── scripts/export-courts-seed.mjs  # courts.json → supabase/seed.sql
-├── test/backend/                # run.sh + shim.sql + t_*.sql: the SQL leg on a throwaway PostgreSQL (204 assertions)
+├── test/backend/                # run.sh + shim.sql + t_*.sql: the SQL leg on a throwaway PostgreSQL (223 assertions)
 ├── test/browser/                # Playwright checks of the page, offline and against a fake supabase-js
 ├── test/e2e/                    # A local stand-in for Supabase (mini PostgREST + GoTrue) and the two-browser proof
 ├── test/provision/              # A mock of the Supabase Management API and the provisioner's tests
@@ -117,7 +118,7 @@ You'll see a yellow banner prompting you to add your Google Maps API key. See `d
 
 ## The shared backend
 
-`supabase/` holds eight SQL migrations and a seed: courts and crowd reports (M1), profiles, pickups,
+`supabase/` holds nine SQL migrations and a seed: courts and crowd reports (M1), profiles, pickups,
 invitations and the inbox (M2), friends, results and MVP (M3), the `pg_cron` schedules, and the realtime
 publication (M4). Every rule lives in SQL under `auth.uid()`; clients never write a table directly.
 `test/backend/run.sh` proves it on a throwaway PostgreSQL (the ported 2021 flows plus a cross-user

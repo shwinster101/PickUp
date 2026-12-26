@@ -43,6 +43,8 @@ and the working rhythm. Read before changes.
 - **One game is one report** (v1.6.0), at the hour of the game; a game given up after its start counts too.
 - **Reporting should pay the reporter** (v1.7.0, Court Run): "It's full" leads to the next court. Where a button does both, it is a
   report only within half a mile of the court, and there is a way on that reports nothing.
+- **A shared run is one visit** (v1.8.0): one stop, one report, whoever taps. What players share with each other is courts, never a
+  position.
 - **No thin claims:** a record needs 3 reports from 2 players; "Likely full" from the guess needs a known demand level.
 - **Supersedes** the idea that the court list itself sets PickUp apart. **Unchanged:** prices only from official pages.
 
