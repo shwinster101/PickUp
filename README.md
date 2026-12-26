@@ -31,6 +31,7 @@ The long-term vision is a multi-city platform. **OpenCourt LA** is v1.
 - **Access:** Free / Pay / Price ? / Private. A price no official page confirms is never shown as free
 - **"Where can I walk on now?"** — one answer near you, with the reason
 - **The walk-on record** — what players found at each court at this hour ("5 of 6 reports said open on weekdays 5–9 PM")
+- **Court Run** — "Where can I walk on now?" gives a court to try and the next one if it is full; what you find there is a report
 - **"Did you get a court?"** — asked after every pickup; one tap adds the game to that record
 - **Availability** — 🟢 Likely Open / 🟡 Toss-Up / 🔴 Likely Full / Too dark: a live report first, then the record, then a labelled guess
 - **Crowdsourced live reports** — three-button interface (Open / Some wait / Full); shared through Supabase when configured, on the device otherwise, and the page says which

@@ -1,5 +1,11 @@
 # CLAUDE.md — OpenCourt (PickUp's successor)
 
+**v1.7.0 — COURT RUN.** Owner (2026-12-26): "Build court run". "Where can I walk on now?" gives a plan instead of a pin: the court to
+try and the one after it, numbered on the map. "It's full" moves on and is a report, so reporting finally pays the player who does it.
+A tap counts only within half a mile of the court, because "It's full" also means "next"; Skip reports nothing. The run survives a
+reload (court ids only, never the position). **The pick changed:** never a court just reported full; after dark, unconfirmed lights
+weigh like a full court. **Unchanged:** the database, the record's rules, the court panel. Note: `working/2026-12-26-court-run.md`.
+
 **v1.6.0 — "DID YOU GET A COURT?"** Owner (2026-12-25): "Build the "Did you get a court?" prompt after every pickup". A card asks every
 player of a finished pickup: Right away / Waited / No court / Didn't go. The first answer settles it: one game is one report, stamped
 with the hour of the game, straight into the walk-on record. A game cancelled after its start is asked about too, or the record
@@ -306,7 +312,7 @@ node scripts/refresh-courts.mjs  # rebuild the catalogue and print what changed;
 sh scripts/check.sh --backend    # + migrations, RLS matrix, the ported 2021 flows and the realtime publication
                                  #   on a throwaway PostgreSQL (204 assertions)
 python3 -m http.server 8000      # the only local origin the Maps key allows; then, with Playwright on NODE_PATH:
-PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, the walk-on pick, no errors
+PORT=8000 node test/browser/check-offline.cjs /tmp/offline.png                               # a pin for every court, the court run, no errors
 PORT=8000 node test/browser/check-backend.cjs test/browser/fake-supabase.js /tmp/backend.png  # every screen, errors []
 sh test/e2e/local-stack.sh start && sh test/e2e/smoke-local-backend.sh                        # the stand-in, 44 checks
 OC_SUPABASE_URL=http://127.0.0.1:54400 OC_SUPABASE_ANON_KEY=local-anon node test/e2e/two-browsers.cjs  # 8 steps

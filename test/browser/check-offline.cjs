@@ -10,6 +10,8 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   page.on('pageerror', e => logs.push(`[pageerror] ${String(e).slice(0, 300)}`));
   page.on('requestfailed', r => logs.push(`[requestfailed] ${r.url().slice(0, 120)} ${r.failure() && r.failure().errorText}`));
   page.on('response', r => { if (r.url().includes('maps.googleapis.com')) logs.push(`[maps response] ${r.status()} ${r.url().slice(0, 100)}`); });
+  // This page reads the real backend: nothing here may write to it.
+  await page.route(/supabase\.co\/(auth\/v1|rest\/v1\/rpc)\//, r => r.abort());
   // A slow app.js must not lose the map: Google's script has to wait for initMap (v1.4.0; was a blank map on some loads).
   await page.route('**/assets/js/app.js', async r => { await new Promise(ok => setTimeout(ok, 3000)); await r.continue(); });
   await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load', timeout: 60000 });
@@ -31,9 +33,13 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   const words = (sel) => page.evaluate(q => document.querySelector(q).innerText.split(/\s+/).filter(x => /\w/.test(x)).length, sel);
   result.words = { page: await words('body') - await words('#court-list') - await words('#map') };
   await page.click('#walk-on-now');
+  await page.waitForSelector('#court-run .run-name');
+  result.run = await page.evaluate(() => ({ card: document.getElementById('court-run').innerText.replace(/\s+/g, ' '), pins: [...document.querySelectorAll('.gm-pin')].map(p => p.textContent).join(), lines: state.runLines.length }));
+  result.words.run = await words('#court-run');
+  await page.click('#court-run .run-name');
   await page.waitForSelector('#detail-panel.open');
-  result.pick = await page.evaluate(() => [document.getElementById('detail-name').textContent, [...document.querySelectorAll('.detail-row')].find(r => r.innerText.includes('Best walk-on bet'))?.innerText || null]);
   result.words.panel = await words('#detail-panel');
+  await page.evaluate(() => { closeDetail(); setRun(null); });
   await page.clock.setFixedTime(new Date('2026-12-23T18:00:00-08:00'));
   result.unlitOpenAfterDark = await page.evaluate(() => { renderAll(); return COURTS.filter(c => c.lights !== 'yes' && c.lights !== 'some' && state.markers[c.id]._pinEl.classList.contains('open')).length; });
   console.log(JSON.stringify(result, null, 2));
@@ -42,6 +48,7 @@ const PORT = process.env.PORT || 8000; // serve the repo root on this port first
   logs.forEach(l => console.log(l));
   await browser.close();
   if (!(result.pins > 0 && result.pins === result.courts && result.listRows > 0)) { console.error('FAILED: every court needs a pin'); process.exit(1); }
-  if (!result.pick[1] || result.unlitOpenAfterDark) { console.error('FAILED: the walk-on pick, or an unlit court shown open after dark'); process.exit(1); }
-  if (result.words.page > 90 || result.words.panel > 95) { console.error('FAILED: over the word budget', result.words); process.exit(1); }
+  if (!/^Stop 1 .* mi · .*Got a court\?.*If it’s full: /.test(result.run.card) || result.run.pins !== '1,2' || result.run.lines !== 2) { console.error('FAILED: the court run'); process.exit(1); }
+  if (result.unlitOpenAfterDark) { console.error('FAILED: an unlit court shown open after dark'); process.exit(1); }
+  if (result.words.page > 90 || result.words.panel > 95 || result.words.run > 50) { console.error('FAILED: over the word budget', result.words); process.exit(1); }
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

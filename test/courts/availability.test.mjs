@@ -7,7 +7,7 @@ import vm from 'node:vm';
 // app.js is a plain page script: run it with just enough of a page to define its functions.
 const page = vm.createContext({ window: {}, document: { addEventListener() {} }, setTimeout() {}, console });
 vm.runInContext(readFileSync(new URL('../../assets/js/app.js', import.meta.url), 'utf8'), page);
-const { isDark, laClock, scoreAvailability, availabilityNote, bestWalkOn } = page;
+const { isDark, laClock, scoreAvailability, availabilityNote, bestWalkOn, nextStop } = page;
 const at = (s) => new Date(s);
 
 /* ---------- the clock and the sun, checked against published Los Angeles twilight ---------- */
@@ -46,5 +46,15 @@ assert.equal(pick([near('near-full', 1, full), near('far-open', 20, open)]), 'ne
 assert.equal(pick([near('one-court', 1, { court_count: 1, demand_tier: null }), near('six-courts', 3, { court_count: 6, demand_tier: null })]), 'six-courts', 'a guess about one court is not worth the shorter drive');
 assert.equal(pick([near('one-court', 1, open), near('six-courts', 3, open)]), 'one-court', 'unless players found it open');
 assert.equal(pick([near('reserve', 0, { ...open, play: 'reserve' }), near('dark', 0, { lights: 'no' }), near('walk', 5, open)]), 'walk', 'never a reservation court or a dark one');
+const justFull = { last_reported_availability: { status: 'full', timestamp: new Date(evening - 5 * 60000).toISOString() } };
+assert.equal(pick([near('just-full', 1, justFull), near('far', 15, {})]), 'far', 'never where a player has just found it full');
+assert.equal(pick([near('maybe-lit', 1, { lights: null }), near('lit', 5, {})]), 'lit', 'after dark, confirmed lights are worth the longer drive');
 assert.equal(pick([near('a', 1, open)], late), undefined, 'nothing at 11 PM');
-console.log('  ok   darkness, the walk-on record and the walk-on-now pick');
+
+/* ---------- the court after this one ---------- */
+const trio = [near('a', 1, open), near('b', 2, open), near('c', 3, open), near('other-filter', 2, open)];
+const next = (run, list = trio, t = evening) => (nextStop(list, { ids: ['a', 'b', 'c'], tried: [], ...run }, list.find(c => c.id === run.id), t) || {}).id;
+assert.deepEqual([next({ id: 'a' }), next({ id: 'b', tried: ['a'] }), next({ id: 'c', tried: ['a', 'b'] })], ['b', 'c', undefined], 'each court once, only what the player asked for, then the end');
+assert.equal(next({ id: 'a' }, [near('a', 1, open), near('b', 40, open)]), undefined, 'never a next court 39 miles away');
+assert.equal(next({ id: 'a' }, trio, late), undefined, 'no next court after the lights go off');
+console.log('  ok   darkness, the walk-on record, the walk-on-now pick and the court after it');

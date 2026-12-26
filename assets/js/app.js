@@ -1,6 +1,6 @@
 /* ============================================================
    OPENCOURT — main application (PickUp's successor)
-   v1.6.0
+   v1.7.0
    ============================================================
    This file is responsible for:
    - Loading courts: facts from courts.json, live signals from the backend when configured
@@ -33,6 +33,7 @@ const BE = (window.Backend && window.Backend.enabled) ? window.Backend : null;
 const state = {
   filters: { sport: "all", tier: "all", play: "all", lights: "all", status: "all" },
   selectedId: null,
+  run: null,                  // the court run: { id, tried, ids, t, from, located, note } or { title, note } at its end
   markers: {},
   map: null,
   mapReady: false,
@@ -328,33 +329,171 @@ function availabilityNote(score, court) {
    WALK ON NOW
    One answer instead of 300 pins: the best walk-on court near you.
    ============================================================ */
+const directionsUrl = (c) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.lat + ',' + c.lng)}`;
 const milesBetween = (a, b) => Math.hypot((a.lat - b.lat) * 69, (a.lng - b.lng) * 57.3);
 
 // A worse chance of a court is worth some extra driving: a toss-up counts as 3 miles further, a full court as 8,
+// a dark one whose lights nobody has confirmed as much as a full one,
 // and a guess about a site with one or two courts as 4 more, because a wait there is a whole match long.
 function bestWalkOn(courts, here, now = new Date()) {
   const cost = { open: 0, toss: 3, full: 8 };
   return courts.filter(c => c.play === 'walk-on')
     .map(court => ({ court, miles: milesBetween(here, court), ...scoreAvailability(court, now) }))
-    .filter(x => x.status in cost)
-    .map(x => ({ ...x, reach: x.miles + cost[x.status] + (x.source === 'heuristic' && !(x.court.court_count > 2) ? 4 : 0) }))
+    .filter(x => x.status in cost && !(x.status === 'full' && x.source === 'live'))   // never where a player has just found it full
+    .map(x => ({ ...x, reach: x.miles + cost[x.unlit ? 'full' : x.status] + (x.source === 'heuristic' && !(x.court.court_count > 2) ? 4 : 0) }))
     .sort((a, b) => a.reach - b.reach)[0];
 }
+
+const locate = (precise) => new Promise(done => {
+  if (!navigator.geolocation) return done(null);
+  navigator.geolocation.getCurrentPosition(p => done({ lat: p.coords.latitude, lng: p.coords.longitude }), () => done(null),
+    { timeout: 8000, enableHighAccuracy: precise, maximumAge: precise ? 0 : 300000 });
+});
 
 async function walkOnNow(btn) {
   const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Finding a court…';
-  const here = await new Promise(done => {
-    if (!navigator.geolocation) return done(null);
-    navigator.geolocation.getCurrentPosition(p => done({ lat: p.coords.latitude, lng: p.coords.longitude }), () => done(null), { timeout: 8000, maximumAge: 300000 });
-  });
-  const best = bestWalkOn(visibleCourts(), here || (state.map ? state.map.getCenter().toJSON() : { lat: 34.05, lng: -118.25 }));
+  const here = await locate(false);
+  const from = here || (state.map ? state.map.getCenter().toJSON() : { lat: 34.05, lng: -118.25 });
+  const options = visibleCourts().filter(c => c.play === 'walk-on');
+  const best = bestWalkOn(options, from);
   btn.disabled = false;
   btn.textContent = best ? label : 'No walk-on court fits right now';
   if (!best) { setTimeout(() => { btn.textContent = label; }, 4000); return; }
-  state.pick = { id: best.court.id, why: `Best walk-on bet now, ${best.miles.toFixed(1)} miles from ${here ? 'you' : 'the middle of the map. Your location is off'}.` };
-  selectCourt(best.court.id, { fly: true });
+  setRun({ id: best.court.id, tried: [], ids: options.map(c => c.id), t: Date.now(), from, located: !!here });
+}
+
+/* ============================================================
+   COURT RUN
+   A court to try and the one after it. "It's full" leads to the next
+   court and is a report, so reporting pays the player who does it.
+   ============================================================ */
+const RUN_KEY = 'opencourt-la-run-v1';
+const RUN_HOURS = 3;
+const RUN_MAX_HOP = 10;   // miles to the next court
+const AT_COURT = 0.5;     // miles; "It's full" also means "next", so a tap from further away is not a report
+
+function nextStop(courts, run, from, now = new Date()) {
+  const best = bestWalkOn(courts.filter(c => run.ids.includes(c.id) && c.id !== run.id && !run.tried.includes(c.id)), from, now);
+  return best && best.miles <= RUN_MAX_HOP ? best.court : null;
+}
+
+const courtById = (id) => COURTS.find(c => c.id === id);
+const runStops = () => {
+  const court = courtById(state.run.id);
+  return [...state.run.tried.map(courtById), court, court && nextStop(COURTS, state.run, court)].filter(Boolean);
+};
+
+// Directions leave the page and a phone may drop the tab, so the run outlives a reload; the player's position is never stored.
+function setRun(run) {
+  state.run = run;
+  try {
+    if (run && run.id) localStorage.setItem(RUN_KEY, JSON.stringify({ id: run.id, tried: run.tried, ids: run.ids, t: run.t }));
+    else localStorage.removeItem(RUN_KEY);
+  } catch (e) { console.warn('Could not keep the court run', e); }
+  renderAll();
+  if (!run) { document.getElementById('walk-on-now').focus({ preventScroll: true }); return; }
+  fitRun();
+  document.querySelector('#court-run [data-focus]').focus({ preventScroll: true });
+}
+
+function restoreRun() {
+  try {
+    const run = JSON.parse(localStorage.getItem(RUN_KEY));
+    if (run && Date.now() - run.t < RUN_HOURS * 3600000 && courtById(run.id)) state.run = run;
+  } catch (e) { console.warn('Could not reopen the court run', e); }
+  renderRun();
+}
+
+function renderRun() {
+  const box = document.getElementById('court-run'), run = state.run;
+  document.body.classList.toggle('on-run', !!run);
+  box.classList.toggle('hidden', !run);
+  const note = run && run.note ? `<div class="report-feedback shown" role="status">${esc(run.note)}</div>` : '';
+  let html = '';
+  if (run && !run.id) html = `<strong data-focus tabindex="-1">${esc(run.title)}</strong>${note}
+    <div class="pickup-btns"><button type="button" class="pk-btn" data-run="end">Done</button></div>`;
+  else if (run) {
+    const court = courtById(run.id), score = scoreAvailability(court), next = nextStop(COURTS, run, court);
+    const off = run.busy ? 'disabled' : '';
+    const miles = run.from ? `${milesBetween(run.from, court).toFixed(1)} mi${run.located ? '' : ' from the middle of the map (your location is off)'}` : '';
+    const facts = [miles, TIER_BADGE[court.tier], court.court_count ? `${court.court_count} court${court.court_count > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const why = availabilityNote(score, court);
+    html = `<div class="run-head"><span>Stop ${run.tried.length + 1}</span><button type="button" class="link-btn" data-run="end">End</button></div>
+    ${note}
+    <button type="button" class="run-name" data-run="details" data-focus>${esc(court.name)} <span aria-hidden="true">›</span></button>
+    <div class="pickup-meta">${esc(facts)}</div>
+    <div class="pickup-meta">${availabilityLabel(score.status)}. ${why ? esc(why) : 'Our guess, no player report.'}</div>
+    <a class="directions-btn" href="${directionsUrl(court)}" target="_blank" rel="noopener">Directions →</a>
+    <div class="run-ask" id="run-ask">Got a court?</div>
+    <div class="pickup-btns" role="group" aria-labelledby="run-ask">
+      <button type="button" class="pk-btn" data-run="open" ${off}>Right away</button>
+      <button type="button" class="pk-btn" data-run="toss" ${off}>Waited</button>
+      <button type="button" class="pk-btn" data-run="full" ${off}>It’s full</button>
+    </div>
+    <div class="run-next">${next ? `If it’s full: <b>${esc(next.name)}</b>, ${milesBetween(court, next).toFixed(1)} mi further.` : `No other walk-on court within ${RUN_MAX_HOP} miles.`}
+      ${next ? `<button type="button" class="link-btn" data-run="skip" ${off}>Skip this court</button>` : ''}</div>`;
+  }
+  if (box.lastHtml === html) return;   // same card: keep the player's focus
+  box.lastHtml = html;
+  box.innerHTML = html;
+}
+
+async function actRun(e) {
+  const btn = e.target.closest('[data-run]');
+  if (!btn) return;
+  const act = btn.dataset.run, run = state.run, court = courtById(run.id);
+  if (act === 'end') return setRun(null);
+  if (act === 'details') return selectCourt(run.id);
+  let note = '', from = run.from, located = run.located;
+  if (act !== 'skip') {
+    run.busy = true;
+    renderRun();
+    const here = await locate(true);
+    const away = here ? milesBetween(here, court) : Infinity;
+    if (away <= AT_COURT) {
+      // shortcut: the distance is checked on this page only; check it in submit_report when strangers start reporting.
+      try {
+        await submitReport(court.id, act);
+        note = act === 'full' ? `Thanks. ${court.name} is marked full.` : 'Thanks. That helps the next player.';
+      } catch (err) { note = err.message || 'The report did not go through.'; }
+    } else note = here ? `Not counted as a report: you are ${away.toFixed(1)} miles from ${court.name}.` : 'Not counted as a report: your location is off.';
+    from = here && away > AT_COURT ? here : court;
+    located = true;
+    if (state.run !== run) return;   // ended while the phone was finding its position
+  }
+  if (act === 'open' || act === 'toss') return setRun({ title: 'Have a good game.', note });
+  const next = nextStop(COURTS, run, from || court);
+  setRun(next ? { ...run, busy: false, id: next.id, tried: [...run.tried, run.id], from, located, note }
+    : { title: `No other walk-on court within ${RUN_MAX_HOP} miles.`, note });
+}
+
+function fitRun() {
+  if (!state.map || !state.run.id) return;
+  const points = [state.run.from, ...runStops().slice(state.run.tried.length)].filter(Boolean);
+  if (points.length === 1) { state.map.setCenter({ lat: points[0].lat, lng: points[0].lng }); state.map.setZoom(14); return; }
+  const bounds = new google.maps.LatLngBounds();
+  points.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+  state.map.fitBounds(bounds, 50);
+}
+
+// The run on the map: its stops only, numbered, and the way there from the player's dot (no dot once they stand at a court: its pin is there).
+function paintRun() {
+  (state.runLines || []).forEach(l => l.setMap(null));
+  state.runLines = [];
+  if (!state.run || !state.run.id) return;
+  const now = state.run.tried.length, stops = runStops();
+  stops.forEach((c, i) => {
+    const pin = state.markers[c.id]._pinEl || state.markers[c.id].content;
+    pin.classList.add('run', i < now ? 'run-past' : i === now ? 'run-now' : 'run-next-pin');
+    pin.textContent = i + 1;
+  });
+  const line = (a, b, opacity, icons) => state.runLines.push(new google.maps.Polyline({
+    map: state.map, clickable: false, path: [a, b].map(p => ({ lat: p.lat, lng: p.lng })), strokeColor: '#0b2233', strokeWeight: 3, strokeOpacity: opacity, icons }));
+  const dot = { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#2b7de9', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3, strokeOpacity: 1 };
+  if (state.run.from) line(state.run.from, stops[now], 0.9, state.run.located && !state.run.from.id ? [{ icon: dot, offset: '0' }] : []);
+  if (stops[now + 1]) line(stops[now], stops[now + 1], 0.35);
 }
 
 /* ============================================================
@@ -411,6 +550,7 @@ function buildMap() {
   const bounds = new google.maps.LatLngBounds();
   COURTS.forEach(c => bounds.extend({ lat: c.lat, lng: c.lng }));
   state.map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: 60 });
+  if (state.run) fitRun();
 
   // The list and the counts follow the map; far out, pins shrink to dots so 300 sites stay readable.
   state.map.addListener('idle', () => {
@@ -564,9 +704,10 @@ function renderMarkers() {
   Object.values(state.markers).forEach(removeMarker);
   state.markers = {};
 
-  visibleCourts().forEach(c => {
+  (state.run && state.run.id ? runStops() : visibleCourts()).forEach(c => {
     state.markers[c.id] = createMarker(c);
   });
+  paintRun();
 
   if (state.selectedId && state.markers[state.selectedId]) {
     const m = state.markers[state.selectedId];
@@ -576,6 +717,7 @@ function renderMarkers() {
 }
 
 function renderAll() {
+  renderRun();
   renderList();
   renderStats();
   renderMarkers();
@@ -655,7 +797,6 @@ function selectCourt(id, opts = {}) {
     ${statusBlock(court)}
 
     <div class="detail-rows">
-      ${state.pick && state.pick.id === court.id ? row('Why here', esc(state.pick.why)) : ''}
       ${row('Price', esc(court.fee || (court.tier === 'private' ? 'Private' : 'Not confirmed')) + small(priceLink))}
       ${court.tier !== 'private' ? row('Booking', play) : ''}
       ${row('Courts', esc(court.court_count ?? 'Not known') + small(esc(court.count_note)))}
@@ -701,7 +842,7 @@ function selectCourt(id, opts = {}) {
     </div>
     `}
 
-    <a class="directions-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(court.lat + ',' + court.lng)}" target="_blank" rel="noopener">
+    <a class="directions-btn" href="${directionsUrl(court)}" target="_blank" rel="noopener">
       Directions →
     </a>
   `;
@@ -744,7 +885,6 @@ function closeDetail() {
   document.getElementById('detail-backdrop').classList.remove('open');
   document.body.classList.remove('detail-open');
   state.selectedId = null;
-  state.pick = null;
   renderAll();
 }
 
@@ -1869,6 +2009,7 @@ async function openSharedPickup() {
 function wireEvents() {
   document.getElementById('detail-close').addEventListener('click', closeDetail);
   document.getElementById('court-ask').addEventListener('click', answerCourtAsk);
+  document.getElementById('court-run').addEventListener('click', actRun);
   document.getElementById('walk-on-now').addEventListener('click', (e) => walkOnNow(e.currentTarget));
   // Phones: tier and status filters fold behind one toggle (v1.3.4); desktop shows them always via CSS.
   const more = document.getElementById('filters-more');
@@ -1929,6 +2070,7 @@ async function boot() {
     state.dataReady = true;
 
     wireEvents();
+    restoreRun();
     setInterval(applyTheme, 3600000);
     setInterval(renderAll, 600000);
 

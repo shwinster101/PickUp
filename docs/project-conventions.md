@@ -41,6 +41,8 @@ and the working rhythm. Read before changes.
   brings in more honest reports or makes better use of them. Coverage outside LA, more sports, weather and photos do not.
 - **Order of evidence:** a live report, then darkness, then the record, then the guess. The panel names the one that is speaking.
 - **One game is one report** (v1.6.0), at the hour of the game; a game given up after its start counts too.
+- **Reporting should pay the reporter** (v1.7.0, Court Run): "It's full" leads to the next court. Where a button does both, it is a
+  report only within half a mile of the court, and there is a way on that reports nothing.
 - **No thin claims:** a record needs 3 reports from 2 players; "Likely full" from the guess needs a known demand level.
 - **Supersedes** the idea that the court list itself sets PickUp apart. **Unchanged:** prices only from official pages.
 

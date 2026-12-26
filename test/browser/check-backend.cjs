@@ -257,6 +257,45 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
   out.m3calls = await page.evaluate(() => window.__fake.calls.filter(c => /rpc:(search_players|send_friend|accept_friend|invite_to|record_result|vote_mvp)|from:(friendships|mvp_votes|player_standing)/.test(c)));
   await page.context().close();
 
+  // ---- context 4, beside 2 and 3: the court run. "It's full" leads on; it is a report only at the court ----
+  const courtRun = (async () => {
+    const { ctx, page: p4 } = await newPage(browser, 'SUBSCRIBED', errors);
+    await ctx.grantPermissions(['geolocation']);
+    await ctx.setGeolocation({ latitude: 34.0106, longitude: -118.4280 });
+    await ctx.clock.setFixedTime(new Date('2026-12-23T12:00:00-08:00'));
+    const open = async () => { await p4.goto(`http://localhost:${PORT}/`, { waitUntil: 'load', timeout: 60000 }); await p4.waitForSelector('.gm-pin', { timeout: 20000 }); };
+    const sent = () => p4.evaluate(() => window.__fake.calls.filter(c => /submit_report/.test(c)));
+    // read inside a drawn frame: Google adds redrawn pins a moment after the old ones leave
+    const card = () => p4.evaluate(() => new Promise(done => requestAnimationFrame(() => done({ id: state.run && state.run.id, text: document.getElementById('court-run').innerText.replace(/\s+/g, ' ').trim(), pins: [...document.querySelectorAll('.gm-pin')].map(p => p.textContent).sort().join() }))));
+    const tap = async (what) => { const was = (await card()).text; await p4.click(`#court-run [data-run="${what}"]`); await p4.waitForFunction(t => document.getElementById('court-run').innerText.replace(/\s+/g, ' ').trim() !== t && !(state.run && state.run.busy), was); if (await p4.evaluate(() => !!state.run.id)) await p4.waitForFunction(() => document.querySelectorAll('.gm-pin').length === runStops().length && document.querySelector('.run-now').textContent === String(state.run.tried.length + 1)); return card(); };
+    const goTo = async (id) => { const c = await p4.evaluate(i => { const x = COURTS.find(y => y.id === i); return { latitude: x.lat, longitude: x.lng }; }, id); await ctx.setGeolocation(c); };
+    const want = (ok, what, got) => { if (!ok) errors.push(`court run, ${what}: ${JSON.stringify(got)}`); };
+    await open();
+    const allPins = await p4.evaluate(() => document.querySelectorAll('.gm-pin').length);
+    await p4.click('#walk-on-now');
+    await p4.waitForSelector('#court-run .run-name');
+    const one = await card();
+    const two = await tap('full');                         // still at home
+    want(two.id !== one.id && /Not counted as a report/.test(two.text) && !(await sent()).length, 'a tap from home moves on and reports nothing', two);
+    await goTo(two.id);
+    const three = await tap('full');                       // at the court
+    want(/^Stop 3 End Thanks\./.test(three.text) && three.pins === '1,2,3,4' && (await sent()).length === 1 && (await sent())[0].includes(two.id), 'a tap at the court is one report', [three, await sent()]);
+    const kept = await p4.evaluate(() => localStorage.getItem('opencourt-la-run-v1'));
+    await open();                                          // the phone dropped the tab during the drive; the fake forgets its calls
+    const back = await card();
+    want(back.id === three.id && /^Stop 3/.test(back.text) && !/lat|lng|from/.test(kept), 'it survives a reload without keeping the position', [back, kept]);
+    const four = await tap('skip');
+    want(four.id !== three.id && !(await sent()).length, 'a skip reports nothing', four);
+    await goTo(four.id);
+    const end = await tap('toss');
+    want(/^Have a good game\. Thanks\./.test(end.text) && (await sent()).length === 1, 'a court ends the run', end);
+    await p4.click('#court-run [data-run="end"]');
+    const after = await p4.evaluate(() => ({ hidden: document.getElementById('court-run').classList.contains('hidden'), list: !!document.getElementById('court-list').offsetHeight, pins: document.querySelectorAll('.gm-pin').length }));
+    want(after.hidden && after.list && after.pins === allPins, 'the page is back afterwards', after);
+    out.courtRun = [one, two, three, four, end].map(x => x.text);
+    await ctx.close();
+  })();
+
   // ---- context 2: realtime CHANNEL_ERROR → no "live", the 60 s poll kept ------------------
   {
     const { page: p2 } = await newPage(browser, 'CHANNEL_ERROR', errors);
@@ -317,7 +356,9 @@ const channels = (page) => page.evaluate(() => window.__fake.channels.map(c => (
     await p3.context().close();
   }
 
+  await courtRun;
   out.errors = errors;
   console.log(JSON.stringify(out, null, 2));
   await browser.close();
+  if (errors.length) process.exit(1);
 })().catch(e => { console.error('FAILED', String(e).slice(0, 800)); process.exit(1); });
